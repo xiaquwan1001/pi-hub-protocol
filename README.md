@@ -67,7 +67,6 @@ fixtures/connection/<name>.json   {"frame":"live"|"gap"|"comment","data":{...},"
 - `exports`：`.`（Node 消费入口）、`./gen`（生成器，`--write`/`--check`）、`./diff`（契约差异判定）、
   `./contract.json`、`./fixtures/*`。
 - `bin`：`pi-hub-protocol-gen`、`pi-hub-protocol-diff`（装了本包就能直接跑，不必拿到 hub 仓）。
-- 生成器默认落点按「包在哪」推：在 hub 仓里 = `web/` + 同级 `pi-hub-android/`；单独安装时用
-  `--web-out` / `--android <dir>` 显式指定，缺席的侧报 SKIP（77），不是假绿。
+- 生成器默认落点按「包在哪」推：并排独立仓布局 = `../pi-hub-web/` + `../pi-hub-android/`；旧 hub 仓内 = `../web/` + `../pi-hub-android/`；单独安装时用 `--web-out` / `--android <dir>` 显式指定，缺席的侧报 SKIP（77），不是假绿。
 - 客户端 vendoring：`protocol.lock.json`（`packageVersion` / `protocolVersion` / `contractSha256`），
   与生成物一起由 `--write` 写出、`--check` 逐字节核对。
