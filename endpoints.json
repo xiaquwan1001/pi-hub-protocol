@@ -1092,6 +1092,24 @@
       "summary": "自动重试"
     },
     {
+      "id": "live_sessions",
+      "type": "live_sessions",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,updatedAt}]}`；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略"
+    },
+    {
+      "id": "session_live",
+      "type": "session_live",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,updatedAt,reason?,ts}`；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略"
+    },
+    {
       "id": "session_added",
       "type": "session_added",
       "clients": [
