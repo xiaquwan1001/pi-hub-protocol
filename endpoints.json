@@ -55,7 +55,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "探活 + 版本 + 监听地址 + 存活会话上限 + TLS 指纹"
+      "summary": "探活 + 版本 + 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）"
     },
     {
       "id": "web-login",
@@ -339,7 +339,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "会话库 + 存活状态合并（limit/before/hide_empty；live=1 只列存活）；q=会话名/首条用户消息摘要/工作区路径的大小写不敏感子串匹配，只返回命中行（total 只数命中行、truncated=还有命中未返回），与 limit/before/hide_empty 叠加（在 hide_empty 之后、before 游标之前过滤）；q 空或纯空白等价于不带 q，live=1 分支不认 q。cwd=按 POSIX 归一化后的工作区路径**精确相等**筛选（与 /v1/workspaces 的分组键同口径，`/w/` 与 `/w` 同组；q 是子串、不能代替它），在 q 之后、before 游标之前过滤⇒ total/truncated 变成该 cwd 口径（客户端据此在每个工作区组内翻页）；cwd 空或纯空白等价于不带 cwd（不抛 400），live=1 分支不认 cwd"
+      "summary": "会话库 + 存活状态合并（limit/before/hide_empty；live=1 只列存活）；q=会话名/首条用户消息摘要/工作区路径的大小写不敏感子串匹配，只返回命中行（total 只数命中行、truncated=还有命中未返回），与 limit/before/hide_empty 叠加（在 hide_empty 之后、before 游标之前过滤）；q 空或纯空白等价于不带 q，live=1 分支不认 q。cwd=按 POSIX 归一化后的工作区路径**精确相等**筛选（与 /v1/workspaces 的分组键同口径，`/w/` 与 `/w` 同组；q 是子串、不能代替它），在 q 之后、before 游标之前过滤⇒ total/truncated 变成该 cwd 口径（客户端据此在每个工作区组内翻页）；cwd 空或纯空白等价于不带 cwd（不抛 400），live=1 分支不认 cwd；live 行只增 parked（pi-auto 判活联动）"
     },
     {
       "id": "sessions-create",
@@ -1098,7 +1098,7 @@
         "web"
       ],
       "status": "stable",
-      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,updatedAt}]}`；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略"
+      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,parked,updatedAt}]}`；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略"
     },
     {
       "id": "session_live",
@@ -1107,7 +1107,7 @@
         "web"
       ],
       "status": "stable",
-      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,updatedAt,reason?,ts}`；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略"
+      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,parked,updatedAt,reason?,ts}`；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略"
     },
     {
       "id": "session_added",
