@@ -33,10 +33,19 @@ import { fileURLToPath } from "node:url";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** 契约包根（`protocol/`，npm 安装后是 `node_modules/pi-hub-protocol/`）。 */
 const PKG = path.resolve(HERE, "..");
-/** hub 仓根：本包就在 hub 仓里时 = PKG 的父目录；单独安装时缺席（web 产物需要显式 --web-out）。 */
-const HUB = fs.existsSync(path.join(PKG, "..", "web")) ? path.resolve(PKG, "..") : null;
-const SUITE = HUB ? path.dirname(HUB) : null;
-const DEFAULT_ANDROID = SUITE ? path.join(SUITE, "pi-hub-android") : null;
+const PARENT = path.resolve(PKG, "..");
+/**
+ * 落点自动发现（同时支持两种布局）：
+ *   - 旧形态：`<hub>/protocol/` + `<hub>/web/` + `<suite>/pi-hub-android/`
+ *   - 新形态（独立仓并排）：`<suite>/pi-hub-protocol/` + `<suite>/pi-hub-web/` + `<suite>/pi-hub-android/`
+ * 独立 npm 安装时找不到源码仓（只有 dist 包），仍走显式 `--web-out` / `--android`。
+ */
+const WEB_DIR =
+  [path.join(PARENT, "web"), path.join(PARENT, "pi-hub-web")].find((dir) => fs.existsSync(path.join(dir, "app.js"))) ?? null;
+const DEFAULT_ANDROID =
+  [path.join(PARENT, "pi-hub-android"), path.join(PARENT, "..", "pi-hub-android")].find((dir) =>
+    fs.existsSync(path.join(dir, "app", "src", "main")),
+  ) ?? null;
 
 /** 三件产物与夹具快照共用的「勿手改」头标记（`scripts/check-protocol.mjs` 也认它）。 */
 export const GENERATED_MARKER = "由 pi-hub-protocol 生成器（protocol/bin/gen.mjs）生成，勿手改";
@@ -59,8 +68,8 @@ const ANDROID = path.resolve(opt("--android", DEFAULT_ANDROID ?? path.join(PKG, 
 /** web 产物落点：hub 仓内默认 `web/`；单独安装（没有 hub）时必须显式 `--web-out`，否则跳过。 */
 const WEB_OUT = opt("--web-out", null)
   ? path.resolve(opt("--web-out", null))
-  : HUB
-    ? path.join(HUB, "web/protocol.generated.js")
+  : WEB_DIR
+    ? path.join(WEB_DIR, "protocol.generated.js")
     : null;
 const KOTLIN_OUT = path.resolve(opt("--kotlin-out", path.join(ANDROID, "app/src/main/java/dev/pi/hub/ProtocolGenerated.kt")));
 const FIXTURES_OUT = path.resolve(opt("--fixtures-out", path.join(ANDROID, "app/src/test/resources/protocol-fixtures.json")));
@@ -238,7 +247,7 @@ function fixturesJson(fixtures) {
 }
 
 /** 输出用的相对路径：能相对 suite 就相对，否则绝对（单独安装的场景没有 suite）。 */
-const shown = (file) => (SUITE && file.startsWith(`${SUITE}${path.sep}`) ? path.relative(SUITE, file) : file);
+const shown = (file) => (file.startsWith(`${PARENT}${path.sep}`) ? path.relative(PARENT, file) : file);
 
 const webText = webSource();
 const kotlinText = kotlinSource();

@@ -13,9 +13,9 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const HUB = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DIFF = path.join(HUB, "protocol/bin/diff.mjs");
-const BASE = JSON.parse(fs.readFileSync(path.join(HUB, "protocol/endpoints.json"), "utf8"));
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const DIFF = path.join(HERE, "bin/diff.mjs");
+const BASE = JSON.parse(fs.readFileSync(path.join(HERE, "endpoints.json"), "utf8"));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pi-hub-diff-test-"));
 
 let failures = 0;
