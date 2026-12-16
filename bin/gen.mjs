@@ -212,6 +212,11 @@ function kotlinSource() {
   lines.push("    val ERROR_CODES: Set<String> = setOf(");
   lines.push(contract.errors.map((e) => `        ${q(e.code)}`).join(",\n"));
   lines.push("    )");
+  lines.push("");
+  lines.push(`    /** 契约 endpoints[].id → path 模板（${contract.endpoints.length} 条，按契约顺序；\`:name\` 占位符）。 */`);
+  lines.push("    val ENDPOINT_PATHS: Map<String, String> = mapOf(");
+  lines.push(contract.endpoints.map((e) => `        ${q(e.id)} to ${q(e.path)}`).join(",\n"));
+  lines.push("    )");
   lines.push("}");
   lines.push("");
   return lines.join("\n");
