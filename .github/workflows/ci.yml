@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - name: Fixtures coverage
+        run: node fixtures.test.mjs
+      - name: Protocol package self-test
+        run: node test.mjs
+      - name: Contract diff decision self-test
+        run: node diff.test.mjs

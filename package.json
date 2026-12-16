@@ -4,6 +4,10 @@
   "type": "module",
   "description": "pi-hub 的端点 / SSE 事件 / 错误码契约，零依赖 Node 消费入口",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaquwan1001/pi-hub-protocol.git"
+  },
   "main": "./index.mjs",
   "exports": {
     ".": "./index.mjs",
