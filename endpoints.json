@@ -253,7 +253,8 @@
       "path": "/v1/settings",
       "auth": "device",
       "clients": [
-        "web"
+        "web",
+        "android"
       ],
       "status": "stable",
       "summary": "读取 hub 设置（maxLive 软上限）"
@@ -264,7 +265,8 @@
       "path": "/v1/settings",
       "auth": "device",
       "clients": [
-        "web"
+        "web",
+        "android"
       ],
       "status": "stable",
       "summary": "写入 hub 设置（maxLive 软上限）"
@@ -339,7 +341,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "会话库 + 存活状态合并（limit/before/hide_empty；live=1 只列存活）；q=会话名/首条用户消息摘要/工作区路径的大小写不敏感子串匹配，只返回命中行（total 只数命中行、truncated=还有命中未返回），与 limit/before/hide_empty 叠加（在 hide_empty 之后、before 游标之前过滤）；q 空或纯空白等价于不带 q，live=1 分支不认 q。cwd=按 POSIX 归一化后的工作区路径**精确相等**筛选（与 /v1/workspaces 的分组键同口径，`/w/` 与 `/w` 同组；q 是子串、不能代替它），在 q 之后、before 游标之前过滤⇒ total/truncated 变成该 cwd 口径（客户端据此在每个工作区组内翻页）；cwd 空或纯空白等价于不带 cwd（不抛 400），live=1 分支不认 cwd；live 行只增 parked（pi-auto 判活联动）"
+      "summary": "会话库 + 存活状态合并（limit/before/hide_empty；live=1 只列存活）；q=会话名/首条用户消息摘要/工作区路径的大小写不敏感子串匹配，只返回命中行（total 只数命中行、truncated=还有命中未返回），与 limit/before/hide_empty 叠加（在 hide_empty 之后、before 游标之前过滤）；q 空或纯空白等价于不带 q，live=1 分支不认 q。cwd=按 POSIX 归一化后的工作区路径**精确相等**筛选（与 /v1/workspaces 的分组键同口径，`/w/` 与 `/w` 同组；q 是子串、不能代替它），在 q 之后、before 游标之前过滤⇒ total/truncated 变成该 cwd 口径（客户端据此在每个工作区组内翻页）；cwd 空或纯空白等价于不带 cwd（不抛 400），live=1 分支不认 cwd；live 行只增 parked（布尔：仅 idle 且 pi-auto 判 parked 时为 true）与 liveness（active|parked|inactive，细粒度判活状态：活跃干活中=active 永不判 parked/可回收；idle+auto 待唤醒=parked；idle+auto off=inactive 可回收）；普通行只增 inactive（会话级不活跃标记）"
     },
     {
       "id": "sessions-create",
@@ -378,6 +380,19 @@
       ],
       "status": "stable",
       "summary": "工作区不活跃标记 {path,inactive}：写入/删除持久化标记；inactive:true 时停掉该工作区全部 live 会话（只 stop 不删文件）；回 {ok,path,inactive,stopped,failed}"
+    },
+    {
+      "id": "session-inactive",
+      "method": "POST",
+      "path": "/v1/sessions/:id/inactive",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android",
+        "cli"
+      ],
+      "status": "stable",
+      "summary": "会话不活跃标记 {inactive:boolean}：inactive:true 写入持久化标记并停掉该会话 live 进程（只 stop 不删文件、不发 session_deleted，回收槽位）；inactive:false 删除标记（幂等，不 spawn）；回 {ok,id,inactive,stopped}；显式打开/续会话自动清标记，boot/resume 跳过已标记会话"
     },
     {
       "id": "subagents",
@@ -1095,19 +1110,21 @@
       "id": "live_sessions",
       "type": "live_sessions",
       "clients": [
-        "web"
+        "web",
+        "android"
       ],
       "status": "stable",
-      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,parked,updatedAt}]}`；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略"
+      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,parked,liveness,updatedAt}]}`；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略"
     },
     {
       "id": "session_live",
       "type": "session_live",
       "clients": [
-        "web"
+        "web",
+        "android"
       ],
       "status": "stable",
-      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,parked,updatedAt,reason?,ts}`；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略"
+      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,parked,liveness,updatedAt,reason?,ts}`；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略"
     },
     {
       "id": "session_added",
