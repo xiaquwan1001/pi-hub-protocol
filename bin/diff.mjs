@@ -5,6 +5,8 @@
  * 口径来自 `docs/PROTOCOL-COMPAT.md`（只增不算破坏，删/改算）：
  *   - 端点：按 `id` 认同一端点；删 id、改 `method`/`path` = 破坏；新增 id = 只增。
  *   - 事件 / 错误码：按 `type` / `code` 认；删 = 破坏；新增 = 只增。
+ *   - 字段 schema（dispatch-r14 P-SCHEMA）：`events[].fields` / `endpoints[].request|response.fields`
+ *     按字段路径（数组项记 `[]`）对照；同一路径的 `type/required/nullable` 改了或删掉 = 破坏，新增路径 = 只增。
  *   - `connection`：已发布的叶子值（心跳/静默/环形缓冲/退避/协商）改或删 = 破坏；新增键 = 只增。
  *   - `protocolVersion`：有破坏 ⇒ **必须**等于 old+1；无破坏 ⇒ 不变或 +1。
  *
@@ -17,6 +19,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { normalizeField, normalizeItem } from "./schema.mjs";
 
 const argv = process.argv.slice(2);
 const asJson = argv.includes("--json");
@@ -63,6 +66,66 @@ const oldTypes = typesOf(oldContract);
 const newTypes = typesOf(newContract);
 for (const type of oldTypes) if (!newTypes.has(type)) push("breaking", "event", `删掉事件 type=${type}`);
 for (const type of newTypes) if (!oldTypes.has(type)) push("additive", "event", `新增事件 type=${type}`);
+
+// ---------- 字段 schema（dispatch-r14 P-SCHEMA） ----------
+/** 字段表 → 路径 map（`base.sessions[].inactive` → `{type,required,nullable}` 的 JSON）。 */
+function collectFieldMap(fields, base, out) {
+  const visitField = (raw, prefix) => {
+    const f = normalizeField(raw);
+    const p = prefix ? `${prefix}.${f.name}` : f.name;
+    out.set(p, JSON.stringify({ type: f.type, required: f.required, nullable: f.nullable }));
+    if (f.items) visitItem(f.items, `${p}[]`);
+    if (f.fields) for (const child of f.fields) visitField(child, p);
+  };
+  const visitItem = (raw, prefix) => {
+    const it = normalizeItem(raw);
+    out.set(prefix, JSON.stringify({ item: true, type: it.type, nullable: it.nullable }));
+    if (it.items) visitItem(it.items, `${prefix}[]`);
+    if (it.fields) for (const child of it.fields) visitField(child, prefix);
+  };
+  for (const raw of fields ?? []) visitField(raw, base);
+  return out;
+}
+
+function compareFieldSchema(label, area, oldFields, newFields) {
+  if (oldFields === undefined && newFields === undefined) return;
+  if (oldFields === undefined) {
+    push("additive", area, `新增${label}字段 schema`);
+    return;
+  }
+  if (newFields === undefined) {
+    push("breaking", area, `删掉${label}字段 schema`);
+    return;
+  }
+  const oldMap = collectFieldMap(oldFields, "", new Map());
+  const newMap = collectFieldMap(newFields, "", new Map());
+  for (const [p, desc] of oldMap) {
+    if (!newMap.has(p)) push("breaking", area, `${label}删掉字段 ${p}`);
+    else if (newMap.get(p) !== desc) push("breaking", area, `${label}字段 ${p} 改了：${desc} → ${newMap.get(p)}`);
+  }
+  for (const p of newMap.keys()) if (!oldMap.has(p)) push("additive", area, `${label}新增字段 ${p}`);
+}
+
+for (const [id, before] of oldById) {
+  const after = newById.get(id);
+  if (!after) continue;
+  for (const dir of ["request", "response"]) {
+    compareFieldSchema(`端点 ${id}.${dir} `, "endpoint-schema", before[dir]?.fields, after[dir]?.fields);
+  }
+}
+for (const id of newById.keys()) {
+  if (oldById.has(id)) continue;
+  const after = newById.get(id);
+  for (const dir of ["request", "response"]) {
+    if (after[dir]?.fields !== undefined) {
+      push("additive", "endpoint-schema", `新增端点 ${id}.${dir} 字段 schema`);
+    }
+  }
+}
+for (const ev of Array.isArray(newContract.events) ? newContract.events : []) {
+  const before = (Array.isArray(oldContract.events) ? oldContract.events : []).find((e) => e.type === ev?.type);
+  compareFieldSchema(`事件 ${ev?.type} `, "event-schema", before?.fields, ev?.fields);
+}
 
 // ---------- 错误码 ----------
 const codesOf = (doc) => new Set((Array.isArray(doc.errors) ? doc.errors : []).map((e) => e.code));

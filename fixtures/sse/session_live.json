@@ -12,6 +12,8 @@
     "isCompacting": false,
     "updatedAt": "2026-12-16T10:00:00.000Z",
     "ts": 1797410000000,
-    "parked": true
+    "parked": false,
+    "liveness": "active",
+    "inactive": false
   }
 }

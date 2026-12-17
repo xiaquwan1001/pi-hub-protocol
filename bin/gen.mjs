@@ -13,6 +13,8 @@
  *   1) web 常量 `web/protocol.generated.js`：纯 ESM（无 `node:` import，浏览器/打包器直接吃）；
  *   2) 安卓常量 `.../dev/pi/hub/ProtocolGenerated.kt`：`object ProtocolGenerated`（const val + Set）；
  *   3) 安卓测试夹具 `app/src/test/resources/protocol-fixtures.json`：`protocol/fixtures/**` 的合并快照。
+ *   4) 字段 schema 常量（dispatch-r14 P-SCHEMA）：web 的 `EVENT_FIELDS` / `ENDPOINT_FIELDS`、安卓的
+ *      `ProtoField` / `EndpointFields` / `EVENT_FIELDS` / `ENDPOINT_FIELDS`（由契约 `fields` 派生）。
  *
  * 用法：
  *   node protocol/bin/gen.mjs --write|--check
@@ -29,6 +31,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { schemaEntries } from "./schema.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** 契约包根（`protocol/`，npm 安装后是 `node_modules/pi-hub-protocol/`）。 */
@@ -133,6 +136,47 @@ const header = (comment) =>
     `${comment} 重新生成：node protocol/bin/gen.mjs --write`,
   ].join("\n");
 
+// ---------- 字段 schema 渲染（web / Kotlin 共用同一份归一化条目，键序固定 → 逐字节可重现） ----------
+const SCHEMA = schemaEntries(contract);
+
+/** web 字段表达式：叶子一行；有 items/fields 时换行缩进（JS 语法由 `q()` 的双引号字面量保证）。 */
+function webExpr(node, pad, isItem = false) {
+  const head = isItem
+    ? `Object.freeze({ type: ${q(node.type)}, nullable: ${node.nullable}`
+    : `Object.freeze({ name: ${q(node.name)}, type: ${q(node.type)}, required: ${node.required}, nullable: ${node.nullable}`;
+  const parts = [];
+  if (node.items) parts.push(`${pad}  items: ${webExpr(node.items, `${pad}  `, true)}`);
+  if (node.fields) {
+    const list = node.fields.map((c) => `${pad}    ${webExpr(c, `${pad}    `)},`).join("\n");
+    parts.push(`${pad}  fields: Object.freeze([\n${list}\n${pad}  ])`);
+  }
+  if (!parts.length) return `${head} })`;
+  return `${head},\n${parts.join(",\n")} })`;
+}
+
+function webFieldArray(fields, pad) {
+  if (!fields.length) return "Object.freeze([])";
+  return `Object.freeze([\n${fields.map((f) => `${pad}  ${webExpr(f, `${pad}  `)},`).join("\n")}\n${pad}])`;
+}
+
+/** Kotlin 字段表达式（数组项节点 name 记 `""`、required 记 true，与 `flattenFields` 口径一致）。 */
+function ktExpr(node, pad, isItem = false) {
+  const required = isItem ? "true" : String(node.required);
+  const head = `ProtoField(name = ${isItem ? '""' : q(node.name)}, type = ${q(node.type)}, required = ${required}, nullable = ${node.nullable}`;
+  let tail = "";
+  if (node.items) tail += `, items = ${ktExpr(node.items, `${pad}    `, true)}`;
+  if (node.fields) {
+    const list = node.fields.map((c) => `${pad}        ${ktExpr(c, `${pad}        `)}`).join(",\n");
+    tail += `, fields = listOf(\n${list}\n${pad}    )`;
+  }
+  return `${head}${tail})`;
+}
+
+function ktList(items, pad) {
+  if (!items.length) return "emptyList()";
+  return `listOf(\n${items.map((i) => `${pad}    ${i}`).join(",\n")}\n${pad})`;
+}
+
 function webSource() {
   const lines = [];
   lines.push(header("//"));
@@ -163,6 +207,23 @@ function webSource() {
   for (const e of contract.errors) lines.push(`  ${q(e.code)},`);
   lines.push("]);");
   lines.push("");
+  lines.push("/** 契约 events[].fields（事件负载字段 schema；required/nullable 显式给出，嵌套用 items/fields）。 */");
+  lines.push("export const EVENT_FIELDS = Object.freeze({");
+  for (const [type, fields] of SCHEMA.events) {
+    lines.push(`  ${q(type)}: ${webFieldArray(fields, "  ")},`);
+  }
+  lines.push("});");
+  lines.push("");
+  lines.push("/** 契约 endpoints[].request/response.fields（只含声明了字段面的端点；未声明侧是空数组）。 */");
+  lines.push("export const ENDPOINT_FIELDS = Object.freeze({");
+  for (const [id, { request, response }] of SCHEMA.endpoints) {
+    lines.push(`  ${q(id)}: Object.freeze({`);
+    lines.push(`    request: ${webFieldArray(request, "    ")},`);
+    lines.push(`    response: ${webFieldArray(response, "    ")}`);
+    lines.push("  }),");
+  }
+  lines.push("});");
+  lines.push("");
   lines.push("/** 端点 id → `{method, path, auth}`（path 里的 `:name` 是占位符）。 */");
   lines.push("export const ENDPOINTS = Object.freeze({");
   for (const e of contract.endpoints) {
@@ -190,6 +251,22 @@ function kotlinSource() {
   lines.push("object ProtocolGenerated {");
   lines.push(`    const val VERSION = ${contract.protocolVersion}`);
   lines.push("");
+  lines.push("    /** 字段 schema 节点（由契约 events[].fields / endpoints[].request|response.fields 派生）。 */");
+  lines.push("    data class ProtoField(");
+  lines.push("        val name: String,");
+  lines.push("        val type: String,");
+  lines.push("        val required: Boolean,");
+  lines.push("        val nullable: Boolean,");
+  lines.push("        val items: ProtoField? = null,");
+  lines.push("        val fields: List<ProtoField> = emptyList()");
+  lines.push("    )");
+  lines.push("");
+  lines.push("    /** 端点请求/响应字段表（只含声明了字段面的端点；未声明侧是空表）。 */");
+  lines.push("    data class EndpointFields(");
+  lines.push("        val request: List<ProtoField>,");
+  lines.push("        val response: List<ProtoField>");
+  lines.push("    )");
+  lines.push("");
   lines.push("    /** data `live` = 权威边界帧（之前都是回放；`epoch` 变则游标归零）。 */");
   lines.push(`    const val BOUNDARY_FRAME = ${q(stream.resume.boundaryFrame)}`);
   lines.push("");
@@ -216,6 +293,27 @@ function kotlinSource() {
   lines.push(`    /** 契约 endpoints[].id → path 模板（${contract.endpoints.length} 条，按契约顺序；\`:name\` 占位符）。 */`);
   lines.push("    val ENDPOINT_PATHS: Map<String, String> = mapOf(");
   lines.push(contract.endpoints.map((e) => `        ${q(e.id)} to ${q(e.path)}`).join(",\n"));
+  lines.push("    )");
+  lines.push("");
+  lines.push(`    /** 契约 events[].fields（${SCHEMA.events.length} 条事件字段 schema；required/nullable 显式）。 */`);
+  lines.push("    val EVENT_FIELDS: Map<String, List<ProtoField>> = mapOf(");
+  lines.push(
+    SCHEMA.events
+      .map(([type, fields]) => `        ${q(type)} to ${ktList(fields.map((f) => ktExpr(f, "            ")), "        ")}`)
+      .join(",\n"),
+  );
+  lines.push("    )");
+  lines.push("");
+  lines.push(`    /** 契约 endpoints[].request/response.fields（${SCHEMA.endpoints.length} 条端点字段 schema）。 */`);
+  lines.push("    val ENDPOINT_FIELDS: Map<String, EndpointFields> = mapOf(");
+  lines.push(
+    SCHEMA.endpoints
+      .map(
+        ([id, { request, response }]) =>
+          `        ${q(id)} to EndpointFields(\n            request = ${ktList(request.map((f) => ktExpr(f, "                ")), "            ")},\n            response = ${ktList(response.map((f) => ktExpr(f, "                ")), "            ")}\n        )`,
+      )
+      .join(",\n"),
+  );
   lines.push("    )");
   lines.push("}");
   lines.push("");

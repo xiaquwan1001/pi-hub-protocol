@@ -341,7 +341,159 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "会话库 + 存活状态合并（limit/before/hide_empty；live=1 只列存活）；q=会话名/首条用户消息摘要/工作区路径的大小写不敏感子串匹配，只返回命中行（total 只数命中行、truncated=还有命中未返回），与 limit/before/hide_empty 叠加（在 hide_empty 之后、before 游标之前过滤）；q 空或纯空白等价于不带 q，live=1 分支不认 q。cwd=按 POSIX 归一化后的工作区路径**精确相等**筛选（与 /v1/workspaces 的分组键同口径，`/w/` 与 `/w` 同组；q 是子串、不能代替它），在 q 之后、before 游标之前过滤⇒ total/truncated 变成该 cwd 口径（客户端据此在每个工作区组内翻页）；cwd 空或纯空白等价于不带 cwd（不抛 400），live=1 分支不认 cwd；live 行只增 parked（布尔：仅 idle 且 pi-auto 判 parked 时为 true）与 liveness（active|parked|inactive，细粒度判活状态：活跃干活中=active 永不判 parked/可回收；idle+auto 待唤醒=parked；idle+auto off=inactive 可回收）；普通行只增 inactive（会话级不活跃标记）"
+      "summary": "会话库 + 存活状态合并（limit/before/hide_empty；live=1 只列存活）；q=会话名/首条用户消息摘要/工作区路径的大小写不敏感子串匹配，只返回命中行（total 只数命中行、truncated=还有命中未返回），与 limit/before/hide_empty 叠加（在 hide_empty 之后、before 游标之前过滤）；q 空或纯空白等价于不带 q，live=1 分支不认 q。cwd=按 POSIX 归一化后的工作区路径**精确相等**筛选（与 /v1/workspaces 的分组键同口径，`/w/` 与 `/w` 同组；q 是子串、不能代替它），在 q 之后、before 游标之前过滤⇒ total/truncated 变成该 cwd 口径（客户端据此在每个工作区组内翻页）；cwd 空或纯空白等价于不带 cwd（不抛 400），live=1 分支不认 cwd；live=1 行含 name（string 或 null，可为空：registry 快照的会话名，客户端活跃清单用）；live 行只增 parked（布尔：仅 idle 且 pi-auto 判 parked 时为 true）与 liveness（active|parked|inactive，细粒度判活状态：活跃干活中=active 永不判 parked/可回收；idle+auto 待唤醒=parked；idle+auto off=inactive 可回收）；live 行与普通行都带 inactive（布尔，缺省 false：会话级不活跃标记）",
+      "response": {
+        "fields": [
+          {
+            "name": "sessions",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "preview",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "cwd",
+                  "type": "string"
+                },
+                {
+                  "name": "model",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "updatedAt",
+                  "type": "string"
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string"
+                },
+                {
+                  "name": "live",
+                  "type": "boolean"
+                },
+                {
+                  "name": "status",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "inactive",
+                  "type": "boolean"
+                },
+                {
+                  "name": "pid",
+                  "type": "integer",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "parked",
+                  "type": "boolean",
+                  "required": false
+                },
+                {
+                  "name": "liveness",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "parentId",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "handedOffTo",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "lastStatus",
+                  "type": "string"
+                },
+                {
+                  "name": "lineage",
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "parentId",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "childIds",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "name": "relation",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "source",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "at",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "depth",
+                      "type": "integer"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "goal",
+                      "type": "string",
+                      "required": false,
+                      "nullable": true
+                    }
+                  ]
+                },
+                {
+                  "name": "empty",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "total",
+            "type": "integer"
+          },
+          {
+            "name": "truncated",
+            "type": "boolean"
+          },
+          {
+            "name": "live",
+            "type": "boolean",
+            "required": false
+          }
+        ]
+      }
     },
     {
       "id": "sessions-create",
@@ -366,7 +518,53 @@
         "android"
       ],
       "status": "stable",
-      "summary": "按 POSIX 归一化 cwd 分组的工作区汇总（行只增 inactive 布尔）"
+      "summary": "按 POSIX 归一化 cwd 分组的工作区汇总（行只增 inactive 布尔）",
+      "response": {
+        "fields": [
+          {
+            "name": "workspaces",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "path",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "sessions",
+                  "type": "integer"
+                },
+                {
+                  "name": "live",
+                  "type": "integer"
+                },
+                {
+                  "name": "lastUsedAt",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "inactive",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "total",
+            "type": "integer"
+          },
+          {
+            "name": "truncated",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "workspaces-inactive",
@@ -379,7 +577,43 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "工作区不活跃标记 {path,inactive}：写入/删除持久化标记；inactive:true 时停掉该工作区全部 live 会话（只 stop 不删文件）；回 {ok,path,inactive,stopped,failed}"
+      "summary": "工作区不活跃标记 {path,inactive}：写入/删除持久化标记；inactive:true 时停掉该工作区全部 live 会话（只 stop 不删文件）；回 {ok,path,inactive,stopped,failed}",
+      "request": {
+        "fields": [
+          {
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "name": "inactive",
+            "type": "boolean"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "name": "inactive",
+            "type": "boolean"
+          },
+          {
+            "name": "stopped",
+            "type": "integer"
+          },
+          {
+            "name": "failed",
+            "type": "integer"
+          }
+        ]
+      }
     },
     {
       "id": "session-inactive",
@@ -392,7 +626,35 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "会话不活跃标记 {inactive:boolean}：inactive:true 写入持久化标记并停掉该会话 live 进程（只 stop 不删文件、不发 session_deleted，回收槽位）；inactive:false 删除标记（幂等，不 spawn）；回 {ok,id,inactive,stopped}；显式打开/续会话自动清标记，boot/resume 跳过已标记会话"
+      "summary": "会话不活跃标记 {inactive:boolean}：inactive:true 写入持久化标记并停掉该会话 live 进程（只 stop 不删文件、不发 session_deleted，回收槽位）；inactive:false 删除标记（幂等，不 spawn）；回 {ok,id,inactive,stopped}；显式打开/续会话自动清标记，boot/resume 跳过已标记会话",
+      "request": {
+        "fields": [
+          {
+            "name": "inactive",
+            "type": "boolean"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "id",
+            "type": "string"
+          },
+          {
+            "name": "inactive",
+            "type": "boolean"
+          },
+          {
+            "name": "stopped",
+            "type": "integer"
+          }
+        ]
+      }
     },
     {
       "id": "subagents",
@@ -601,6 +863,7 @@
       "auth": "device",
       "clients": [
         "admin",
+        "web",
         "android"
       ],
       "status": "stable",
@@ -641,6 +904,19 @@
       ],
       "status": "stable",
       "summary": "SSE 事件流（since/last-event-id 回放）"
+    },
+    {
+      "id": "global-events",
+      "method": "GET",
+      "path": "/v1/events",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android",
+        "cli"
+      ],
+      "status": "stable",
+      "summary": "**全局 SSE**（dispatch-r13 U4，只增端点）：不依附任何会话、不 spawn；鉴权 / 心跳（`: ping` + `heartbeat`）/ 关闭清理与 `/v1/sessions/:id/events` 同口径。连接建立先发 `live` 边界帧（无 `since`/`epoch`=null）与一帧 `live_sessions` 全量快照，之后只推全局帧 `session_live` / `live_sessions` / `session_added` / `session_deleted`（与 per-session SSE 的旧客户端兼容并行广播）；**无 replay、无 seq、无 `id:` 行**（不占任何会话的 seq 环形缓冲）"
     },
     {
       "id": "session-prompt",
@@ -961,7 +1237,17 @@
       "type": "agent_end",
       "clients": [],
       "status": "stable",
-      "summary": "一次底层 run 结束（可能还有重试/压缩）"
+      "summary": "一次底层 run 结束（可能还有重试/压缩）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "willRetry",
+          "type": "boolean"
+        }
+      ]
     },
     {
       "id": "assistant_message",
@@ -971,7 +1257,108 @@
         "android"
       ],
       "status": "stable",
-      "summary": "一条助手消息的权威全文（覆盖增量）"
+      "summary": "一条助手消息的权威全文（覆盖增量）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "thinking",
+          "type": "string"
+        },
+        {
+          "name": "ts",
+          "type": "string"
+        },
+        {
+          "name": "stopReason",
+          "type": "string",
+          "required": false,
+          "nullable": true
+        },
+        {
+          "name": "usage",
+          "type": "object",
+          "nullable": true,
+          "fields": [
+            {
+              "name": "input",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "output",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cacheRead",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cacheWrite",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "reasoning",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "totalTokens",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cost",
+              "type": "object",
+              "required": false,
+              "fields": [
+                {
+                  "name": "total",
+                  "type": "number",
+                  "required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "model",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "provider",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "durationMs",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "assistant_start",
@@ -981,7 +1368,30 @@
         "android"
       ],
       "status": "stable",
-      "summary": "助手消息开始"
+      "summary": "助手消息开始",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "ts",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "closed",
@@ -991,7 +1401,17 @@
         "android"
       ],
       "status": "stable",
-      "summary": "子进程退出（客户端应重连/重建）"
+      "summary": "子进程退出（客户端应重连/重建）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
     },
     {
       "id": "compaction_end",
@@ -1001,7 +1421,41 @@
         "android"
       ],
       "status": "stable",
-      "summary": "压缩结束"
+      "summary": "压缩结束",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "aborted",
+          "type": "boolean"
+        },
+        {
+          "name": "tokensBefore",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "estimatedTokensAfter",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "firstKeptEntryId",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "willRetry",
+          "type": "boolean"
+        },
+        {
+          "name": "errorMessage",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "entry_appended",
@@ -1010,7 +1464,17 @@
         "android"
       ],
       "status": "stable",
-      "summary": "扩展追加的自定义条目；序列化超 8 KB 时降级 `{type,id,truncated:true}`"
+      "summary": "扩展追加的自定义条目；序列化超 8 KB 时降级 `{type,id,truncated:true}`",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "entry",
+          "type": "object"
+        }
+      ]
     },
     {
       "id": "error",
@@ -1020,7 +1484,17 @@
         "android"
       ],
       "status": "stable",
-      "summary": "会话级错误"
+      "summary": "会话级错误",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "message",
+          "type": "string"
+        }
+      ]
     },
     {
       "id": "extension_error",
@@ -1029,7 +1503,28 @@
         "android"
       ],
       "status": "stable",
-      "summary": "扩展抛错（不阻断对话）"
+      "summary": "扩展抛错（不阻断对话）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "extensionPath",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "event",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "forked",
@@ -1038,7 +1533,91 @@
         "web"
       ],
       "status": "legacy",
-      "summary": "旧版 fork 广播（`session`）；新代码用 `session_added`，保留给老客户端"
+      "summary": "旧版 fork 广播（`session`）；新代码用 `session_added`，保留给老客户端",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "from",
+          "type": "string"
+        },
+        {
+          "name": "session",
+          "type": "object",
+          "fields": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "cwd",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "firstUserText",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "ready",
+              "type": "boolean"
+            },
+            {
+              "name": "isStreaming",
+              "type": "boolean"
+            },
+            {
+              "name": "isCompacting",
+              "type": "boolean"
+            },
+            {
+              "name": "sessionFile",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "pid",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "startedAt",
+              "type": "string"
+            },
+            {
+              "name": "lastActivity",
+              "type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "ownerPid",
+              "type": "integer",
+              "required": false,
+              "nullable": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "gap",
@@ -1048,7 +1627,33 @@
         "android"
       ],
       "status": "stable",
-      "summary": "**无 `id:` 行**的回放缺口帧（`epoch/since/oldestSeq/latestSeq`）：客户端游标落在环形缓冲已滚掉的区间或超前已发 seq 时先收到它，再收到 `live`；此时**不回放** ring，客户端须把游标置为 `latestSeq` 并全量重拉该会话历史"
+      "summary": "**无 `id:` 行**的回放缺口帧（`epoch/since/oldestSeq/latestSeq`）：客户端游标落在环形缓冲已滚掉的区间或超前已发 seq 时先收到它，再收到 `live`；此时**不回放** ring，客户端须把游标置为 `latestSeq` 并全量重拉该会话历史",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "epoch",
+          "type": "string"
+        },
+        {
+          "name": "since",
+          "type": "integer"
+        },
+        {
+          "name": "oldestSeq",
+          "type": "integer"
+        },
+        {
+          "name": "latestSeq",
+          "type": "integer"
+        },
+        {
+          "name": "ts",
+          "type": "integer"
+        }
+      ]
     },
     {
       "id": "heartbeat",
@@ -1057,7 +1662,17 @@
         "android"
       ],
       "status": "stable",
-      "summary": "**无 `id:` 行**的 data 心跳（每 15 s，与 `: ping` 注释帧并存）；不占 `seq`，可据此做静默判死"
+      "summary": "**无 `id:` 行**的 data 心跳（每 15 s，与 `: ping` 注释帧并存）；不占 `seq`，可据此做静默判死",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "ts",
+          "type": "integer"
+        }
+      ]
     },
     {
       "id": "live",
@@ -1067,7 +1682,26 @@
         "android"
       ],
       "status": "stable",
-      "summary": "连接建立/重连后的边界帧：无 `id:` 行、不占 seq；**data `live` 是权威边界**（`: live` 注释仅 legacy 兼容）；`epoch` 变化表示服务端换了 seq 命名空间（重启/会话重建），客户端须把游标归零"
+      "summary": "连接建立/重连后的边界帧：无 `id:` 行、不占 seq；**data `live` 是权威边界**（`: live` 注释仅 legacy 兼容）；`epoch` 变化表示服务端换了 seq 命名空间（重启/会话重建），客户端须把游标归零",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "since",
+          "type": "integer"
+        },
+        {
+          "name": "ts",
+          "type": "integer"
+        },
+        {
+          "name": "epoch",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "queue",
@@ -1077,7 +1711,27 @@
         "android"
       ],
       "status": "stable",
-      "summary": "排队消息"
+      "summary": "排队消息",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "steering",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "followUp",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     {
       "id": "ready",
@@ -1086,7 +1740,87 @@
         "web"
       ],
       "status": "stable",
-      "summary": "子进程就绪（`get_state` 已返回）"
+      "summary": "子进程就绪（`get_state` 已返回）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "session",
+          "type": "object",
+          "fields": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "cwd",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "firstUserText",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "ready",
+              "type": "boolean"
+            },
+            {
+              "name": "isStreaming",
+              "type": "boolean"
+            },
+            {
+              "name": "isCompacting",
+              "type": "boolean"
+            },
+            {
+              "name": "sessionFile",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "pid",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "startedAt",
+              "type": "string"
+            },
+            {
+              "name": "lastActivity",
+              "type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "ownerPid",
+              "type": "integer",
+              "required": false,
+              "nullable": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "retry",
@@ -1095,7 +1829,31 @@
         "android"
       ],
       "status": "stable",
-      "summary": "自动重试"
+      "summary": "自动重试",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "attempt",
+          "type": "integer"
+        },
+        {
+          "name": "maxAttempts",
+          "type": "integer"
+        },
+        {
+          "name": "delayMs",
+          "type": "integer"
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false,
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "retry_end",
@@ -1104,7 +1862,22 @@
         "android"
       ],
       "status": "stable",
-      "summary": "自动重试"
+      "summary": "自动重试",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "success",
+          "type": "boolean"
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "live_sessions",
@@ -1114,7 +1887,68 @@
         "android"
       ],
       "status": "stable",
-      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,parked,liveness,updatedAt}]}`；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略"
+      "summary": "**全局全量快照**（无 `id:` 行、不占 `seq`，连上 `/v1/sessions/:id/events` 或全局 `/v1/events` 的 `live` 边界后发一帧）：`{type, sessions:[{id,cwd,live:true,status,lastStatus,isStreaming,isCompacting,parked,liveness,updatedAt,inactive}]}`；`inactive` 布尔缺省 false（会话级不活跃标记）；客户端用它全量替换 live 集合（快照里没有的 live 行置 false）。断线重连对账用，老客户端按未知类型忽略",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "sessions",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string"
+              },
+              {
+                "name": "live",
+                "type": "boolean"
+              },
+              {
+                "name": "status",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "lastStatus",
+                "type": "string"
+              },
+              {
+                "name": "isStreaming",
+                "type": "boolean"
+              },
+              {
+                "name": "isCompacting",
+                "type": "boolean"
+              },
+              {
+                "name": "updatedAt",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "parked",
+                "type": "boolean"
+              },
+              {
+                "name": "liveness",
+                "type": "string"
+              },
+              {
+                "name": "inactive",
+                "type": "boolean"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": "session_live",
@@ -1124,7 +1958,67 @@
         "android"
       ],
       "status": "stable",
-      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,parked,liveness,updatedAt,reason?,ts}`；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略"
+      "summary": "**全局增量帧**（无 `id:` 行、不占 `seq`）：registry 里 live 会话 open / status 变化 / stop / idle reap / evict 时广播 `{type,id,cwd,live,status,lastStatus,isStreaming,isCompacting,parked,liveness,inactive,updatedAt,reason?,ts}`；`inactive` 布尔缺省 false（会话级不活跃标记，`live:false` 帧也带真实标记）；`live:false` 帧带 `reason:\"stop\"|\"reap\"|\"evict\"|\"stale\"` 且 `cwd` 仍取自会话本身。客户端按 id 增量 patch 抽屉行与工作区活跃标识，不整表重拉；老客户端忽略",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "cwd",
+          "type": "string"
+        },
+        {
+          "name": "live",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "lastStatus",
+          "type": "string"
+        },
+        {
+          "name": "isStreaming",
+          "type": "boolean"
+        },
+        {
+          "name": "isCompacting",
+          "type": "boolean"
+        },
+        {
+          "name": "updatedAt",
+          "type": "string"
+        },
+        {
+          "name": "ts",
+          "type": "integer"
+        },
+        {
+          "name": "parked",
+          "type": "boolean"
+        },
+        {
+          "name": "liveness",
+          "type": "string"
+        },
+        {
+          "name": "inactive",
+          "type": "boolean"
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        }
+      ]
     },
     {
       "id": "session_added",
@@ -1134,7 +2028,192 @@
         "android"
       ],
       "status": "stable",
-      "summary": "\"fork\"\\"
+      "summary": "\"fork\"\\",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "session",
+          "type": "object",
+          "fields": [
+            {
+              "name": "id",
+              "type": "string"
+            },
+            {
+              "name": "cwd",
+              "type": "string"
+            },
+            {
+              "name": "name",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "firstUserText",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "model",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "status",
+              "type": "string"
+            },
+            {
+              "name": "ready",
+              "type": "boolean"
+            },
+            {
+              "name": "isStreaming",
+              "type": "boolean"
+            },
+            {
+              "name": "isCompacting",
+              "type": "boolean"
+            },
+            {
+              "name": "sessionFile",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "pid",
+              "type": "integer",
+              "nullable": true
+            },
+            {
+              "name": "startedAt",
+              "type": "string"
+            },
+            {
+              "name": "lastActivity",
+              "type": "string"
+            },
+            {
+              "name": "mode",
+              "type": "string",
+              "required": false
+            },
+            {
+              "name": "ownerPid",
+              "type": "integer",
+              "required": false,
+              "nullable": true
+            },
+            {
+              "name": "lineage",
+              "type": "object",
+              "fields": [
+                {
+                  "name": "parentId",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "childIds",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "name": "relation",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "depth",
+                  "type": "integer"
+                },
+                {
+                  "name": "kind",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "goal",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "lineage",
+          "type": "object",
+          "fields": [
+            {
+              "name": "parentId",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "childIds",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            {
+              "name": "relation",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "source",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "at",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "depth",
+              "type": "integer"
+            },
+            {
+              "name": "kind",
+              "type": "string",
+              "nullable": true
+            },
+            {
+              "name": "goal",
+              "type": "string",
+              "required": false,
+              "nullable": true
+            }
+          ]
+        },
+        {
+          "name": "parentSessionId",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
     },
     {
       "id": "session_renamed",
@@ -1144,7 +2223,18 @@
         "android"
       ],
       "status": "stable",
-      "summary": "重命名"
+      "summary": "重命名",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "session_deleted",
@@ -1154,7 +2244,21 @@
         "android"
       ],
       "status": "stable",
-      "summary": "会话被真删除（`DELETE ?delete=1` 成功后广播；`stop` 不广播）"
+      "summary": "会话被真删除（`DELETE ?delete=1` 成功后广播；`stop` 不广播）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        }
+      ]
     },
     {
       "id": "settled",
@@ -1164,7 +2268,21 @@
         "android"
       ],
       "status": "stable",
-      "summary": "**本轮真的结束了**（客户端以此解除\"生成中\"）"
+      "summary": "**本轮真的结束了**（客户端以此解除\"生成中\"）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "aborted",
+          "type": "boolean"
+        },
+        {
+          "name": "status",
+          "type": "string"
+        }
+      ]
     },
     {
       "id": "status",
@@ -1174,7 +2292,40 @@
         "android"
       ],
       "status": "stable",
-      "summary": "thinking\\"
+      "summary": "thinking\\",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "isStreaming",
+          "type": "boolean",
+          "required": false,
+          "nullable": true
+        },
+        {
+          "name": "isCompacting",
+          "type": "boolean",
+          "required": false,
+          "nullable": true
+        },
+        {
+          "name": "replay",
+          "type": "boolean",
+          "required": false
+        }
+      ]
     },
     {
       "id": "summarization_retry",
@@ -1183,7 +2334,47 @@
         "android"
       ],
       "status": "stable",
-      "summary": "\"attempt_start\"\\"
+      "summary": "\"attempt_start\"\\",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "phase",
+          "type": "string"
+        },
+        {
+          "name": "attempt",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "maxAttempts",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "delayMs",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "text_delta",
@@ -1193,7 +2384,35 @@
         "android"
       ],
       "status": "stable",
-      "summary": "**流式正文增量**（追加）"
+      "summary": "**流式正文增量**（追加）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "delta",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "text_end",
@@ -1203,7 +2422,35 @@
         "android"
       ],
       "status": "stable",
-      "summary": "该块权威文本（用它替换累计值）"
+      "summary": "该块权威文本（用它替换累计值）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "thinking_delta",
@@ -1213,7 +2460,35 @@
         "android"
       ],
       "status": "stable",
-      "summary": "思考增量"
+      "summary": "思考增量",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "delta",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "thinking_end",
@@ -1223,7 +2498,35 @@
         "android"
       ],
       "status": "stable",
-      "summary": "该块权威文本（用它替换累计值）"
+      "summary": "该块权威文本（用它替换累计值）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "thinking_level",
@@ -1232,7 +2535,17 @@
         "android"
       ],
       "status": "stable",
-      "summary": "pi 思考等级变化（扩展 `set_thinking_level`）；只增事件，网页端按未知类型忽略"
+      "summary": "pi 思考等级变化（扩展 `set_thinking_level`）；只增事件，网页端按未知类型忽略",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "level",
+          "type": "string"
+        }
+      ]
     },
     {
       "id": "tool_call",
@@ -1242,7 +2555,38 @@
         "android"
       ],
       "status": "stable",
-      "summary": "模型发起工具调用"
+      "summary": "模型发起工具调用",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "args",
+          "type": "object"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "tool_end",
@@ -1252,7 +2596,52 @@
         "android"
       ],
       "status": "stable",
-      "summary": "工具执行生命周期"
+      "summary": "工具执行生命周期",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "args",
+          "type": "object"
+        },
+        {
+          "name": "isError",
+          "type": "boolean"
+        },
+        {
+          "name": "durationMs",
+          "type": "integer",
+          "required": false,
+          "nullable": true
+        },
+        {
+          "name": "preview",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "tool_progress",
@@ -1262,7 +2651,42 @@
         "android"
       ],
       "status": "stable",
-      "summary": "工具执行中的部分输出（`preview` 截断 2000 字符）；按 `id` 用新值**替换**卡片内容"
+      "summary": "工具执行中的部分输出（`preview` 截断 2000 字符）；按 `id` 用新值**替换**卡片内容",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "args",
+          "type": "object"
+        },
+        {
+          "name": "preview",
+          "type": "string"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "tool_start",
@@ -1272,7 +2696,38 @@
         "android"
       ],
       "status": "stable",
-      "summary": "工具执行生命周期"
+      "summary": "工具执行生命周期",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "args",
+          "type": "object"
+        },
+        {
+          "name": "turnIndex",
+          "type": "integer"
+        },
+        {
+          "name": "messageIndex",
+          "type": "integer"
+        },
+        {
+          "name": "blockIndex",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "turn_end",
@@ -1282,7 +2737,67 @@
         "android"
       ],
       "status": "stable",
-      "summary": "一个 assistant turn 结束（`usage` 真实字段 `input/output/cacheRead/cacheWrite/totalTokens/cost.total`；`durationMs` 是本轮耗时，网页据此算 tok/s）"
+      "summary": "一个 assistant turn 结束（`usage` 真实字段 `input/output/cacheRead/cacheWrite/totalTokens/cost.total`；`durationMs` 是本轮耗时，网页据此算 tok/s）",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "usage",
+          "type": "object",
+          "nullable": true,
+          "fields": [
+            {
+              "name": "input",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "output",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cacheRead",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cacheWrite",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "reasoning",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "totalTokens",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cost",
+              "type": "object",
+              "required": false,
+              "fields": [
+                {
+                  "name": "total",
+                  "type": "number",
+                  "required": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "durationMs",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "ui_notify",
@@ -1292,7 +2807,75 @@
         "android"
       ],
       "status": "stable",
-      "summary": "扩展的 fire-and-forget 通知（`notify`/`setStatus`/`setWidget`/`setTitle`/`set_editor_text`），无需回答"
+      "summary": "扩展的 fire-and-forget 通知（`notify`/`setStatus`/`setWidget`/`setTitle`/`set_editor_text`），无需回答",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "uiId",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "message",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "level",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "notifyType",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "statusKey",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "statusText",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "widgetKey",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "widgetLines",
+          "type": "array",
+          "nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "widgetPlacement",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "ui_request",
@@ -1302,7 +2885,54 @@
         "android"
       ],
       "status": "stable",
-      "summary": "扩展要用户回答（`select`/`confirm`/`input`/`editor`）；用 `POST /v1/sessions/:id/ui/:uiId` 回答。进环形缓冲可回放"
+      "summary": "扩展要用户回答（`select`/`confirm`/`input`/`editor`）；用 `POST /v1/sessions/:id/ui/:uiId` 回答。进环形缓冲可回放",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "uiId",
+          "type": "string"
+        },
+        {
+          "name": "method",
+          "type": "string"
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "message",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "options",
+          "type": "array",
+          "nullable": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "prefill",
+          "type": "string",
+          "nullable": true
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "nullable": true
+        }
+      ]
     },
     {
       "id": "usage",
@@ -1311,7 +2941,61 @@
         "android"
       ],
       "status": "stable",
-      "summary": "流式期间累计用量，**500 ms 节流**；`text_end`/`assistant_message` 时强制补发最后一次"
+      "summary": "流式期间累计用量，**500 ms 节流**；`text_end`/`assistant_message` 时强制补发最后一次",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "usage",
+          "type": "object",
+          "fields": [
+            {
+              "name": "input",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "output",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cacheRead",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cacheWrite",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "reasoning",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "totalTokens",
+              "type": "integer",
+              "required": false
+            },
+            {
+              "name": "cost",
+              "type": "object",
+              "required": false,
+              "fields": [
+                {
+                  "name": "total",
+                  "type": "number",
+                  "required": false
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "user_message",
@@ -1321,7 +3005,26 @@
         "android"
       ],
       "status": "stable",
-      "summary": "用户输入回显"
+      "summary": "用户输入回显",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "text",
+          "type": "string"
+        },
+        {
+          "name": "ts",
+          "type": "string"
+        },
+        {
+          "name": "source",
+          "type": "string",
+          "required": false
+        }
+      ]
     }
   ],
   "errors": [

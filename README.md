@@ -3,7 +3,7 @@
 pi-hub 的**契约包**：`protocol/endpoints.json`（端点 / SSE 事件 / 错误码，单一真源）+ 零依赖 Node 消费入口。
 不自带快照——`import` 时从同目录读 `endpoints.json`，契约改一处，包自动跟到。
 
-内容：73 个端点、35 个 SSE 事件、94 个错误码（计数随契约变动，以 `endpoints.json` 为准）。
+内容：79 个端点、38 个 SSE 事件、107 个错误码（计数随契约变动，以 `endpoints.json` 为准）。
 
 包里还有 `fixtures/`：契约里每条事件 / 每个错误码的**共享负载样本**（decouple-r3），
 三端单测直接喂它，不用各自编假帧。
@@ -34,10 +34,31 @@ const { ok, fail } = validate();                   // 契约自检，不抛
 本包是 **Node 侧**（用 `node:fs` 读盘），不能直接进浏览器。浏览器/打包器改用生成物：
 
 - `web/protocol.generated.js`（由本包的生成器 `bin/gen.mjs` 从契约生成，纯 ESM、无 `node:` import）：
-  `PROTOCOL_VERSION` / `CONNECTION` / `EVENT_TYPES` / `ERROR_CODES` / `ENDPOINTS`。**勿手改**。
-- 安卓：`ProtocolGenerated.kt`（`object ProtocolGenerated`）+ 测试夹具快照 `app/src/test/resources/protocol-fixtures.json`。
+  `PROTOCOL_VERSION` / `CONNECTION` / `EVENT_TYPES` / `ERROR_CODES` / `EVENT_FIELDS` / `ENDPOINT_FIELDS` /
+  `ENDPOINTS`。**勿手改**。
+- 安卓：`ProtocolGenerated.kt`（`object ProtocolGenerated`，含字段 schema 的 `ProtoField` / `EndpointFields` /
+  `EVENT_FIELDS` / `ENDPOINT_FIELDS`）+ 测试夹具快照 `app/src/test/resources/protocol-fixtures.json`。
 - 两者与契约的一致性由 `node protocol/bin/gen.mjs --check`（包内 bin 名 `pi-hub-protocol-gen`）逐字节核对
   （0=同步 / 1=漂移 / 77=安卓仓缺席）。hub 仓的 `scripts/gen-protocol.mjs` 只是转发壳。
+
+## 字段 schema（dispatch-r14 P-SCHEMA）
+
+契约除了名字还声明字段形状：`endpoints.json` 的 `events[].fields`（38 条事件全部声明，`data` 负载字段表，
+必须含 `type:string`）与 `endpoints[].request|response.fields`（X13 字段面端点：`sessions-list` /
+`workspaces` / `workspaces-inactive` / `session-inactive`）。
+
+字段描述项：`{ name, type, required?, nullable?, items?, fields? }`（缺省 `required=true` / `nullable=false`）。
+
+- `type` ∈ `string | number | integer | boolean | object | array | any`；
+  `object` 带 `fields` 时递归核对（不带 = 开放对象）；`array` 带 `items` 时核对元素（`{type,nullable?,items?,fields?}`）。
+- 判定实现只有一份：本包 `bin/schema.mjs`（生成器 / `fixtures.test.mjs` / hub 的 `check-protocol.mjs` 共用）。
+- `node fixtures.test.mjs` 逐字段对照夹具（必填缺席 / 类型不符 / `null` 违反 `nullable` / 未声明键 = FAIL），
+  `--selftest` 含坏样本阴控（改类型 / 加未声明键 / 契约删 `fields` / 契约非法 `type` 必红）。
+- 生成物：web `EVENT_FIELDS`（事件 type → 字段数组）/ `ENDPOINT_FIELDS`（端点 id → `{request, response}`）；
+  安卓 `ProtoField` / `EndpointFields` + `EVENT_FIELDS` / `ENDPOINT_FIELDS`。
+  与契约一致性由 `bin/gen.mjs --check` 逐字节核对；`scripts/check-protocol.mjs` 另核结构与漂移。
+- 契约 diff（`bin/diff.mjs`）：字段路径新增 = 只增；同路径 `type`/`required`/`nullable` 改了或字段/整段 schema
+  被删 = 破坏（`protocolVersion` 必须 +1）。
 
 ## 夹具（`fixtures/`）
 
@@ -48,7 +69,9 @@ fixtures/connection/<name>.json   {"frame":"live"|"gap"|"comment","data":{...},"
 ```
 
 - 覆盖口径：契约 `events[]` 里 `clients` 非空的每一条、`errors[]` 的每一条都必须有样本（缺=FAIL、多=FAIL）。
-- 校验：`node protocol/fixtures.test.mjs [--fixtures <dir>] [--contract <json>]`（0=全绿 / 1=有红）。
+- 字段对照：每条事件样本的 `data` 逐字段对照契约 `events[].fields`（必填/类型/nullable/未声明键，见上节）。
+- 校验：`node protocol/fixtures.test.mjs [--fixtures <dir>] [--contract <json>]`（0=全绿 / 1=有红），
+  `--selftest` 跑阴控（坏样本必红）。
 - `frame`：普通 data 事件 = `event`（`event:"message"`）；边界帧 = 契约 `resume.boundaryFrame`；
   缺口帧 = `replay.gapFrame`；`connection/comment-ping.json` 的 `frame:"comment"` 是 `: ping` 注释帧（无 data）。
 

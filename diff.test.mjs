@@ -120,6 +120,34 @@ try {
     check("缺参数 rc=2（用法错误）", res.status === 2);
   }
 
+  // 10b) 字段 schema（dispatch-r14 P-SCHEMA）：新增字段只增 / 改类型与删字段破坏
+  {
+    const next = clone();
+    next.events.find((e) => e.type === "agent_end").fields.push({ name: "zzAdded", type: "string", required: false });
+    const res = run(clone(), next);
+    check("事件新增字段 schema 路径 rc=0（只增）", res.status === 0 && /additive event-schema/.test(res.out), res.out.split("\n")[0]);
+
+    const changed = clone();
+    changed.events.find((e) => e.type === "agent_end").fields[1].type = "string";
+    const resChanged = run(clone(), changed);
+    check("事件字段 schema 改类型 rc=1（破坏）", resChanged.status === 1 && /BREAKING event-schema/.test(resChanged.out), resChanged.out.split("\n")[0]);
+
+    const removed = clone();
+    removed.events.find((e) => e.type === "agent_end").fields = removed.events.find((e) => e.type === "agent_end").fields.slice(0, 1);
+    const resRemoved = run(clone(), removed);
+    check("事件字段 schema 删字段 rc=1（破坏）", resRemoved.status === 1 && /删掉字段 willRetry/.test(resRemoved.out), resRemoved.out.split("\n")[0]);
+
+    const epAdded = clone();
+    epAdded.endpoints.find((e) => e.id === "session-inactive").request.fields.push({ name: "zzAdded", type: "string", required: false });
+    const resEp = run(clone(), epAdded);
+    check("端点新增 request 字段 schema 路径 rc=0（只增）", resEp.status === 0 && /additive endpoint-schema/.test(resEp.out), resEp.out.split("\n")[0]);
+
+    const epChanged = clone();
+    epChanged.endpoints.find((e) => e.id === "session-inactive").request.fields[0].nullable = true;
+    const resEpChanged = run(clone(), epChanged);
+    check("端点 request 字段 schema 改 nullable rc=1（破坏）", resEpChanged.status === 1 && /BREAKING endpoint-schema/.test(resEpChanged.out), resEpChanged.out.split("\n")[0]);
+  }
+
   // 10) --json 输出可解析且 verdict 与退出码一致
   {
     const next = clone();

@@ -7,7 +7,9 @@
  *   b) `endpointPath()` 正常路径 / 缺占位参数 / 多余参数 / 未知 id；
  *   c) 5 类坏样本（重复 id / 非法 auth / 未声明 client / 缺占位参数 / protocolVersion 非整数）
  *      ——都对 `structuredClone(contract)` 改一处再跑 `validate()`，必须红；
- *   d) `protocol/fixtures.test.mjs` 的退出码（夹具对契约覆盖 100% + 帧归属 + 错误码样本）。
+ *   d) `protocol/fixtures.test.mjs` 的退出码（夹具对契约覆盖 100% + 帧归属 + 错误码样本）；
+ *   e) 字段 schema（dispatch-r14 P-SCHEMA）：真契约结构合法、38 条事件全有 fields、X13 字段面端点
+ *      有 request/response；坏样本（删 events[].fields / 非法 type / 字段名重复 / 删端点 response）必红。
  *
  * `--selftest` 只是别名（PLAN 的 R 门会这么调），本脚本本来就含坏样本，无额外分支。
  * 用法：node protocol/test.mjs [--selftest]
@@ -15,6 +17,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { contract, endpoints, endpointsByClient, endpoint, endpointPath, events, eventTypes, errors, errorCodes, validate, ENDPOINTS_BY_ID, PROTOCOL_VERSION } from "./index.mjs";
+import { validateContractSchema } from "./bin/schema.mjs";
 
 let bad = 0;
 const ok = (name, cond, detail = "") => {
@@ -149,6 +152,55 @@ mustFail(
 
 // 真契约没被坏样本污染
 ok("坏样本跑完真契约仍绿", validate().ok);
+
+// ---------- e) 字段 schema（dispatch-r14 P-SCHEMA） ----------
+const schemaProblems = validateContractSchema(contract);
+ok("真契约字段 schema 合法（validateContractSchema）", schemaProblems.length === 0, schemaProblems.slice(0, 5).join("；"));
+ok(
+  "全部 38 条事件都声明了 fields 且含 type:string",
+  events().length === 38 &&
+    events().every((e) => Array.isArray(e.fields) && e.fields[0]?.name === "type" && e.fields[0]?.type === "string"),
+  `声明 fields 的事件 ${events().filter((e) => Array.isArray(e.fields)).length}/${events().length}`,
+);
+ok(
+  "X13 字段面端点都有 request/response 字段 schema",
+  ["sessions-list", "workspaces", "workspaces-inactive", "session-inactive"].every((id) => {
+    const ep = endpoint(id);
+    if (id === "sessions-list" || id === "workspaces") return Array.isArray(ep?.response?.fields);
+    return Array.isArray(ep?.request?.fields) && Array.isArray(ep?.response?.fields);
+  }),
+);
+const schemaBad = (mutate) => {
+  const doc = structuredClone(contract);
+  mutate(doc);
+  return validateContractSchema(doc);
+};
+ok(
+  "坏样本：删掉 clients 非空事件的 fields → schema 校验红",
+  schemaBad((d) => {
+    delete d.events.find((e) => e.type === "text_delta").fields;
+  }).some((p) => p.includes("事件 text_delta 缺 fields")),
+);
+ok(
+  "坏样本：字段 type 非法 → schema 校验红",
+  schemaBad((d) => {
+    d.events.find((e) => e.type === "text_delta").fields[1].type = "strng";
+  }).some((p) => p.includes("type 非法")),
+);
+ok(
+  "坏样本：字段名重复 → schema 校验红",
+  schemaBad((d) => {
+    const f = d.events.find((e) => e.type === "text_delta").fields;
+    f.push({ ...f[1] });
+  }).some((p) => p.includes("字段名重复")),
+);
+ok(
+  "坏样本：删掉 session-inactive.response → schema 校验红",
+  schemaBad((d) => {
+    delete d.endpoints.find((e) => e.id === "session-inactive").response;
+  }).some((p) => p.includes("缺 response.fields")),
+);
+ok("坏样本跑完真契约 schema 仍绿", validateContractSchema(contract).length === 0);
 
 // ---------- d) 夹具（decouple-r3 P）：覆盖 100% + 帧归属 + 错误码样本 ----------
 const fixturesTest = fileURLToPath(new URL("./fixtures.test.mjs", import.meta.url));

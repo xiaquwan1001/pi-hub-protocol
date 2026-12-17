@@ -17,23 +17,139 @@
  *   5) 连接样本：`connection/live.json` `gap.json` 的 `frame` + `data.type` 自洽；
  *      另有且仅有一条 `frame:"comment"`（`: ping` 注释帧，无 data）——那是 `heartbeat.frames` 里
  *      `comment-ping` 的真实线上形状，别把注释帧与 data `heartbeat` 帧混为一谈。
+ *   6) 只增字段样本（dispatch-r13 §1.4）：`live_sessions` / `session_live` 带 `inactive` + `liveness`。
+ *   7) 字段 schema（dispatch-r14 P-SCHEMA）：契约 `events[].fields` 结构合法；每条事件样本负载逐字段
+ *      对照 schema（必填缺席 / 类型不符 / null 违反 nullable / 未声明键 = FAIL）。
  *
  * 用法：node protocol/fixtures.test.mjs [--fixtures <dir>] [--contract <json>]
  *   `--fixtures` 指临时目录（L0 的 `--selftest` 用它喂「缺一条」的坏样本，期望 rc=1）。
  * 不联网、不 spawn 服务、不读 `~/.config`。
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { validateContractSchema, validatePayloadAgainstFields } from "./bin/schema.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SELF = fileURLToPath(import.meta.url);
 const argv = process.argv.slice(2);
+const SELFTEST = argv.includes("--selftest");
 const opt = (name, dflt) => {
   const i = argv.indexOf(name);
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
 };
 const FIXTURES = path.resolve(opt("--fixtures", path.join(HERE, "fixtures")));
 const CONTRACT_FILE = path.resolve(opt("--contract", path.join(HERE, "endpoints.json")));
+
+/**
+ * 阴性控制（dispatch-r13 §1.4）：把只增字段样本改坏（删 inactive）必红。
+ * 用临时副本喂给本脚本子进程，真夹具不动；好样本必须绿。
+ */
+if (SELFTEST) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), "pi-hub-fixtures-selftest-"));
+  let selftestBad = 0;
+  const run = (mutate) => {
+    const dir = fs.mkdtempSync(path.join(base, "case-"));
+    fs.cpSync(FIXTURES, dir, { recursive: true });
+    mutate(dir);
+    const res = spawnSync(process.execPath, [SELF, "--fixtures", dir, "--contract", CONTRACT_FILE], { encoding: "utf8" });
+    return { status: res.status, out: `${res.stdout ?? ""}${res.stderr ?? ""}` };
+  };
+  try {
+    const good = run(() => {});
+    if (good.status !== 0) {
+      selftestBad++;
+      console.log(`FAIL selftest:好样本应 rc=0，实际 rc=${good.status}\n${good.out.split("\n").slice(-5).join("\n")}`);
+    } else {
+      console.log("PASS selftest:好样本 rc=0");
+    }
+    const mutateLiveSessions = (dir) => {
+      const file = path.join(dir, "sse/live_sessions.json");
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      for (const row of doc?.data?.sessions ?? []) delete row.inactive;
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    const badSnap = run(mutateLiveSessions);
+    if (badSnap.status === 1 && badSnap.out.includes("live_sessions.json 行含 inactive")) {
+      console.log("PASS selftest:live_sessions 行缺 inactive → 必红 (rc=1)");
+    } else {
+      selftestBad++;
+      console.log(`FAIL selftest:live_sessions 行缺 inactive 仍绿/未命中 (rc=${badSnap.status})`);
+      console.log(badSnap.out.split("\n").slice(-6).join("\n"));
+    }
+    const mutateSessionLive = (dir) => {
+      const file = path.join(dir, "sse/session_live.json");
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      delete doc.data.inactive;
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    const badDelta = run(mutateSessionLive);
+    if (badDelta.status === 1 && badDelta.out.includes("session_live.json 含 inactive")) {
+      console.log("PASS selftest:session_live 缺 inactive → 必红 (rc=1)");
+    } else {
+      selftestBad++;
+      console.log(`FAIL selftest:session_live 缺 inactive 仍绿/未命中 (rc=${badDelta.status})`);
+      console.log(badDelta.out.split("\n").slice(-6).join("\n"));
+    }
+
+    // ----- dispatch-r14 P-SCHEMA：字段 schema 阴控（样本坏 / 契约坏都必须红） -----
+    const expectRed = (name, res, needle) => {
+      if (res.status === 1 && res.out.includes(needle)) {
+        console.log(`PASS selftest:${name} → 必红 (rc=1，命中「${needle}」)`);
+      } else {
+        selftestBad++;
+        console.log(`FAIL selftest:${name} 仍绿/未命中 (rc=${res.status}，needle=${needle})`);
+        console.log(res.out.split("\n").slice(-6).join("\n"));
+      }
+    };
+    const mutateWrongType = (dir) => {
+      const file = path.join(dir, "sse/session_live.json");
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      doc.data.inactive = "false"; // 布尔写成字符串：之前只查 truthy/存在，字段 schema 必须抓住类型
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    const badType = run(mutateWrongType);
+    expectRed("session_live.inactive 类型不符（boolean→string）", badType, "sse/session_live.json data.inactive 类型不符");
+    const mutateExtraKey = (dir) => {
+      const file = path.join(dir, "sse/text_delta.json");
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      doc.data.zz_undeclared = 1;
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    const badExtra = run(mutateExtraKey);
+    expectRed("text_delta 多出契约未声明键", badExtra, "契约未声明");
+
+    // 契约坏样本：临时契约副本（好夹具不动），跑同一脚本期望 rc=1
+    const runBadContract = (mutate) => {
+      const doc = JSON.parse(fs.readFileSync(CONTRACT_FILE, "utf8"));
+      mutate(doc);
+      const file = path.join(base, "bad-contract.json");
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+      const res = spawnSync(
+        process.execPath,
+        [SELF, "--fixtures", FIXTURES, "--contract", file],
+        { encoding: "utf8" },
+      );
+      return { status: res.status, out: `${res.stdout ?? ""}${res.stderr ?? ""}` };
+    };
+    const missingFields = runBadContract((doc) => {
+      const ev = doc.events.find((e) => e.type === "text_delta");
+      delete ev.fields;
+    });
+    expectRed("契约事件删掉 fields", missingFields, "事件 text_delta 缺 fields（clients 非空的事件必须声明字段 schema）");
+    const illegalType = runBadContract((doc) => {
+      const ev = doc.events.find((e) => e.type === "text_delta");
+      ev.fields[0].type = "strng";
+    });
+    expectRed("契约字段 type 非法", illegalType, "type 非法");
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+  console.log(`\nfixtures.test.mjs --selftest：${selftestBad === 0 ? "OK" : `FAIL（${selftestBad} 条）`}`);
+  process.exit(selftestBad === 0 ? 0 : 1);
+}
 
 let bad = 0;
 const ok = (name, cond, detail = "") => {
@@ -56,6 +172,10 @@ if (!contractRead.doc) {
   process.exit(1);
 }
 const contract = contractRead.doc;
+
+// 契约字段 schema（dispatch-r14 P-SCHEMA）：结构合法是下面逐字段对照的前提
+const schemaProblems = validateContractSchema(contract);
+ok("契约字段 schema 合法（events[].fields / endpoints[].request|response.fields）", schemaProblems.length === 0, schemaProblems.slice(0, 6).join("；"));
 
 const listDir = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : null);
 const sseDir = path.join(FIXTURES, "sse");
@@ -175,6 +295,55 @@ const connFrames = connFiles.map((n) => readJson(path.join(connDir, n)).doc?.fra
 ok(`连接样本含 boundaryFrame ${boundaryFrame}`, connFrames.includes(boundaryFrame));
 ok(`连接样本含 gapFrame ${gapFrame}`, connFrames.includes(gapFrame));
 ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comment"));
+
+// ---------- 6) 只增字段样本（dispatch-r13 §1.4） ----------
+// 契约摘要声明 live_sessions / session_live 行带 `inactive`（boolean，缺省 false）与 liveness；
+// 共享样本必须给出真实形状，否则客户端解析器没有可喂的只增字段样本。
+{
+  const { doc: lsDoc, err } = readJson(path.join(sseDir, "live_sessions.json"));
+  const rows = Array.isArray(lsDoc?.data?.sessions) ? lsDoc.data.sessions : [];
+  const problems = [];
+  if (!lsDoc) problems.push(`不是合法 JSON：${err ?? ""}`);
+  if (!rows.length) problems.push("sessions 为空");
+  for (const r of rows) {
+    if (typeof r?.inactive !== "boolean") problems.push(`行 ${r?.id ?? "?"} 缺 inactive 布尔`);
+    if (typeof r?.liveness !== "string") problems.push(`行 ${r?.id ?? "?"} 缺 liveness`);
+  }
+  ok("sse/live_sessions.json 行含 inactive 布尔与 liveness（契约只增字段有样本）", problems.length === 0, problems.join("；"));
+}
+{
+  const { doc: slDoc, err } = readJson(path.join(sseDir, "session_live.json"));
+  const d = slDoc?.data ?? {};
+  const problems = [];
+  if (!slDoc) problems.push(`不是合法 JSON：${err ?? ""}`);
+  if (typeof d.inactive !== "boolean") problems.push("缺 inactive 布尔");
+  if (typeof d.liveness !== "string") problems.push("缺 liveness");
+  ok("sse/session_live.json 含 inactive 布尔与 liveness（契约只增字段有样本）", problems.length === 0, problems.join("；"));
+}
+
+// ---------- 7) 事件样本 ↔ 契约 events[].fields（dispatch-r14 P-SCHEMA） ----------
+{
+  const problems = [];
+  for (const type of [...eventFixtures].sort()) {
+    const declared = contract.events.find((e) => e.type === type);
+    if (!declared) continue; // 多余样本已在上面判过
+    const { doc, err } = readJson(path.join(sseDir, `${type}.json`));
+    if (!doc) {
+      problems.push(`sse/${type}.json 不是合法 JSON：${err ?? ""}`);
+      continue;
+    }
+    if (!Array.isArray(declared.fields)) {
+      problems.push(`sse/${type}.json 的契约事件缺 fields（字段 schema 必须声明，才谈得上逐字段对照）`);
+      continue;
+    }
+    problems.push(...validatePayloadAgainstFields(declared.fields, doc.data, `sse/${type}.json data`));
+  }
+  ok(
+    `事件样本负载逐字段对照契约 fields schema（${eventFixtures.size} 条，必填/类型/nullable/未声明键）`,
+    problems.length === 0,
+    problems.slice(0, 10).join("；"),
+  );
+}
 
 console.log(
   `\nfixtures.test.mjs：事件 ${eventFixtures.size}/${wantedEvents.size}、错误 ${errorFixtures.size}/${wantedErrors.size}、连接 ${connFiles.length} —— ` +
