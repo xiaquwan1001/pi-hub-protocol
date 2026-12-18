@@ -1,0 +1,18 @@
+{
+  "why": "POST /v1/sessions/:id/prompt 200 成功响应（非 attach 分支：disposition=started + claimed=true）",
+  "request": {
+    "text": "请看这两张截图",
+    "images": [
+      {
+        "type": "image",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+        "mimeType": "image/png"
+      }
+    ],
+    "streamingBehavior": "steer"
+  },
+  "response": {
+    "disposition": "started",
+    "claimed": true
+  }
+}

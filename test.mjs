@@ -10,6 +10,8 @@
  *   d) `protocol/fixtures.test.mjs` 的退出码（夹具对契约覆盖 100% + 帧归属 + 错误码样本）；
  *   e) 字段 schema（dispatch-r14 P-SCHEMA）：真契约结构合法、38 条事件全有 fields、X13 字段面端点
  *      有 request/response；坏样本（删 events[].fields / 非法 type / 字段名重复 / 删端点 response）必红。
+ *   f) 端点字段 schema 二期（dispatch-r15 P-PROTO）：客户端高频 17 条端点的 request/response 字段面、
+ *      新生稳定错误码（只增）；坏样本（删生端点 response / 给文件下载端点编 response）必红。
  *
  * `--selftest` 只是别名（PLAN 的 R 门会这么调），本脚本本来就含坏样本，无额外分支。
  * 用法：node protocol/test.mjs [--selftest]
@@ -201,6 +203,87 @@ ok(
   }).some((p) => p.includes("缺 response.fields")),
 );
 ok("坏样本跑完真契约 schema 仍绿", validateContractSchema(contract).length === 0);
+
+// ---------- f) 端点字段 schema 二期（dispatch-r15 P-PROTO） ----------
+const CLIENT_HIGH_FREQ = [
+  ["health", false, true],
+  ["settings-get", false, true],
+  ["settings-set", true, true],
+  ["models", false, true],
+  ["commands", false, true],
+  ["subagents", true, true],
+  ["subagent-steer", true, true],
+  ["session-detail", false, true],
+  ["session-history", true, true],
+  ["session-entries", true, true],
+  ["session-prompt", true, true],
+  ["session-abort", false, true],
+  ["session-name", true, true],
+  ["session-model", true, true],
+  ["session-compact", false, true],
+  ["files", true, false],
+  ["workspace", true, true],
+];
+ok(
+  "客户端高频 17 条端点都有声明的 request/response 字段面",
+  CLIENT_HIGH_FREQ.every(([id, wantReq, wantResp]) => {
+    const ep = endpoint(id);
+    const hasReq = Array.isArray(ep?.request?.fields) && ep.request.fields.length > 0;
+    const hasResp = Array.isArray(ep?.response?.fields) && ep.response.fields.length > 0;
+    return hasReq === wantReq && hasResp === wantResp;
+  }),
+  `缺字段面的：${CLIENT_HIGH_FREQ.filter(([id, wantReq, wantResp]) => {
+    const ep = endpoint(id);
+    const hasReq = Array.isArray(ep?.request?.fields) && ep.request.fields.length > 0;
+    const hasResp = Array.isArray(ep?.response?.fields) && ep.response.fields.length > 0;
+    return hasReq !== wantReq || hasResp !== wantResp;
+  })
+    .map(([id]) => id)
+    .join(", ")}`,
+);
+ok(
+  "请求/响应字段面方向已建模（subagent-steer.request.text、session-detail.response.lineage、health.response.tls）",
+  endpoint("subagent-steer")?.request?.fields?.some((f) => f.name === "text" && f.type === "string") === true &&
+    endpoint("session-detail")?.response?.fields?.some((f) => f.name === "lineage" && Array.isArray(f.fields) && f.fields.length > 0) ===
+      true &&
+    endpoint("health")?.response?.fields?.some((f) => f.name === "tls" && Array.isArray(f.fields) && f.fields.length > 0) ===
+      true,
+);
+ok(
+  "dispatch-r15 新增稳定错误码在契约 errors[] 里",
+  [
+    "body_too_large",
+    "commands_unavailable",
+    "empty_body",
+    "entries_failed",
+    "export_path_invalid",
+    "fork_failed",
+    "invalid_enabled",
+    "invalid_json",
+    "invalid_level",
+    "invalid_model",
+    "invalid_session_name",
+    "invalid_ui_answer",
+    "models_unavailable",
+  ].every((code) => errorCodes().includes(code)),
+);
+ok(
+  "坏样本：删掉客户端高频端点的 response.fields → schema 校验红",
+  schemaBad((d) => {
+    delete d.endpoints.find((e) => e.id === "health").response;
+  }).some((p) => p.includes("端点 health 缺 response.fields")),
+);
+ok(
+  "坏样本：删掉 files.request（文件下载只有查询参数面）→ schema 校验红",
+  schemaBad((d) => {
+    delete d.endpoints.find((e) => e.id === "files").request;
+  }).some((p) => p.includes("端点 files 缺 request.fields")),
+);
+ok(
+  "文件下载端点的响应是二进制流：契约故意不声明 files.response（写错成 JSON 就不在字段面口径里）",
+  endpoint("files")?.response === undefined,
+);
+ok("坏样本跑完真契约 schema 仍绿（dispatch-r15）", validateContractSchema(contract).length === 0);
 
 // ---------- d) 夹具（decouple-r3 P）：覆盖 100% + 帧归属 + 错误码样本 ----------
 const fixturesTest = fileURLToPath(new URL("./fixtures.test.mjs", import.meta.url));

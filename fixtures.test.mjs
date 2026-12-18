@@ -7,9 +7,10 @@
  * 这里把「一条事件/一个错误码一条真实形状样本」做成仓库内的共享夹具，覆盖与归属全部机检。
  *
  * 校验项（每条打印 PASS/FAIL，退出码 0=全绿 / 1=有红）：
- *   1) 目录下每个文件都是合法 JSON；`sse/` `errors/` `connection/` 之外的文件一律 FAIL（多=FAIL）。
+ *   1) 目录下每个文件都是合法 JSON；`sse/` `errors/` `connection/` `endpoints/` 之外的文件一律 FAIL（多=FAIL）。
  *   2) 覆盖 100%：契约 `events[]` 里 `clients` 非空的每一条必须有 `sse/<type>.json`；
- *      `errors[]` 每一条必须有 `errors/<code>.json`；缺一条 FAIL，多一条 FAIL。
+ *      `errors[]` 每一条必须有 `errors/<code>.json`；声明了 `request`/`response` 字段面的端点必须有
+ *      `endpoints/<id>.json`（dispatch-r15 P-PROTO）；缺一条 FAIL，多一条 FAIL。
  *   3) 帧归属：`sse/<type>.json` 的 `data.type` 必须等于文件名；`frame` ∈ event/live/gap，
  *      且该等于契约的连接语义（`boundaryFrame` ⇒ live、`gapFrame` ⇒ gap、其余 ⇒ event）；
  *      `event` 在普通帧是 `"message"`、在边界帧是 `""`（边界帧无 `event:` 行）。
@@ -20,6 +21,8 @@
  *   6) 只增字段样本（dispatch-r13 §1.4）：`live_sessions` / `session_live` 带 `inactive` + `liveness`。
  *   7) 字段 schema（dispatch-r14 P-SCHEMA）：契约 `events[].fields` 结构合法；每条事件样本负载逐字段
  *      对照 schema（必填缺席 / 类型不符 / null 违反 nullable / 未声明键 = FAIL）。
+ *   8) 端点字段样本（dispatch-r15 P-PROTO）：`endpoints/<id>.json` 的 `request` / `response` 逐字段对照
+ *      契约 `endpoints[].request|response.fields`（同一套判定；声明了哪一侧就必须有哪一侧，反之不许有）。
  *
  * 用法：node protocol/fixtures.test.mjs [--fixtures <dir>] [--contract <json>]
  *   `--fixtures` 指临时目录（L0 的 `--selftest` 用它喂「缺一条」的坏样本，期望 rc=1）。
@@ -144,6 +147,55 @@ if (SELFTEST) {
       ev.fields[0].type = "strng";
     });
     expectRed("契约字段 type 非法", illegalType, "type 非法");
+
+    // ----- dispatch-r15 P-PROTO：端点字段样本阴控（请求/响应两侧各钉必填/类型/null/未声明键） -----
+    const mutateEndpoint = (id, mutate) => (dir) => {
+      const file = path.join(dir, `endpoints/${id}.json`);
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      mutate(doc);
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    const badEpRequired = run(
+      mutateEndpoint("health", (doc) => {
+        delete doc.response.ok;
+      }),
+    );
+    expectRed("端点样本缺必填字段（health.response.ok）", badEpRequired, "endpoints/health.json response.ok 缺必填字段");
+    const badEpType = run(
+      mutateEndpoint("session-model", (doc) => {
+        doc.response.model = 7;
+      }),
+    );
+    expectRed("端点样本类型不符（session-model.response.model string→number）", badEpType, "endpoints/session-model.json response.model 类型不符");
+    const badEpNull = run(
+      mutateEndpoint("session-name", (doc) => {
+        doc.response.name = null;
+      }),
+    );
+    expectRed("端点样本 null 违反 nullable=false（session-name.response.name）", badEpNull, "endpoints/session-name.json response.name 为 null 但契约 nullable=false");
+    const badEpExtra = run(
+      mutateEndpoint("workspace", (doc) => {
+        doc.response.zz_undeclared = true;
+      }),
+    );
+    expectRed("端点样本多出契约未声明键（workspace.response.zz_undeclared）", badEpExtra, "endpoints/workspace.json response.zz_undeclared 契约未声明");
+    const badEpMissing = run((dir) => {
+      fs.rmSync(path.join(dir, "endpoints/session-compact.json"));
+    });
+    expectRed("端点字段样本缺一条（session-compact）", badEpMissing, "缺：session-compact");
+    const badEpSide = run(
+      mutateEndpoint("files", (doc) => {
+        doc.response = { ok: true };
+      }),
+    );
+    expectRed("端点样本给了契约没声明的方向（files.response）", badEpSide, "endpoints/files.json 有 response 但契约未声明 response 字段面");
+    const badEpRequest = run(
+      mutateEndpoint("session-prompt", (doc) => {
+        delete doc.request.text;
+        doc.request.zz_undeclared = "x";
+      }),
+    );
+    expectRed("端点样本 request 有未声明键（session-prompt.request.zz_undeclared）", badEpRequest, "endpoints/session-prompt.json request.zz_undeclared 契约未声明");
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -181,21 +233,22 @@ const listDir = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : null
 const sseDir = path.join(FIXTURES, "sse");
 const errDir = path.join(FIXTURES, "errors");
 const connDir = path.join(FIXTURES, "connection");
+const epDir = path.join(FIXTURES, "endpoints");
 ok("夹具目录存在", fs.existsSync(FIXTURES), FIXTURES);
-ok("夹具目录含 sse/ errors/ connection/", [sseDir, errDir, connDir].every((d) => fs.existsSync(d)));
+ok("夹具目录含 sse/ errors/ connection/ endpoints/", [sseDir, errDir, connDir, epDir].every((d) => fs.existsSync(d)));
 
 // ---------- 1) 多出来的文件（只许三档目录，档内只许 .json） ----------
 const stray = [];
 for (const name of listDir(FIXTURES) ?? []) {
-  if (!["sse", "errors", "connection"].includes(name)) stray.push(name);
+  if (!["sse", "errors", "connection", "endpoints"].includes(name)) stray.push(name);
   else if (!fs.statSync(path.join(FIXTURES, name)).isDirectory()) stray.push(name);
 }
-for (const [label, dir] of [["sse", sseDir], ["errors", errDir], ["connection", connDir]]) {
+for (const [label, dir] of [["sse", sseDir], ["errors", errDir], ["connection", connDir], ["endpoints", epDir]]) {
   for (const name of listDir(dir) ?? []) {
     if (!name.endsWith(".json")) stray.push(`${label}/${name}`);
   }
 }
-ok("夹具目录只有 sse/ errors/ connection/ 且全是 .json", stray.length === 0, stray.join(", "));
+ok("夹具目录只有 sse/ errors/ connection/ endpoints/ 且全是 .json", stray.length === 0, stray.join(", "));
 
 // ---------- 2) 覆盖 100% ----------
 const eventFixtures = new Set((listDir(sseDir) ?? []).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5)));
@@ -215,6 +268,16 @@ ok(
   eventFixtures.size === wantedEvents.size,
   `样本 ${eventFixtures.size} / 契约 ${wantedEvents.size}`,
 );
+
+// ---------- 2b) 端点字段样本覆盖（dispatch-r15 P-PROTO） ----------
+const endpointFixtures = new Set((listDir(epDir) ?? []).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5)));
+const wantedEndpoints = new Set(
+  contract.endpoints.filter((e) => e.request !== undefined || e.response !== undefined).map((e) => e.id),
+);
+const missingEndpoints = [...wantedEndpoints].filter((id) => !endpointFixtures.has(id)).sort();
+const extraEndpoints = [...endpointFixtures].filter((id) => !wantedEndpoints.has(id)).sort();
+ok(`端点字段样本覆盖契约（${endpointFixtures.size}/${wantedEndpoints.size}）`, missingEndpoints.length === 0, `缺：${missingEndpoints.join(", ")}`);
+ok("端点字段样本无多余文件", extraEndpoints.length === 0, `多：${extraEndpoints.join(", ")}`);
 
 // ---------- 3) 帧归属 ----------
 const stream = contract.connection?.stream ?? {};
@@ -345,8 +408,42 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
   );
 }
 
+// ---------- 8) 端点字段样本 ↔ 契约 endpoints[].request|response.fields（dispatch-r15 P-PROTO） ----------
+{
+  const problems = [];
+  for (const id of [...endpointFixtures].sort()) {
+    const declared = contract.endpoints.find((e) => e.id === id);
+    if (!declared) continue; // 多余样本已在上面判过
+    const { doc, err } = readJson(path.join(epDir, `${id}.json`));
+    const at = `endpoints/${id}.json`;
+    if (!doc) {
+      problems.push(`${at} 不是合法 JSON：${err ?? ""}`);
+      continue;
+    }
+    if (typeof doc.why !== "string" || doc.why.length === 0) problems.push(`${at} 缺 why（样本要用一句话说明它代表哪条分支）`);
+    for (const dir of ["request", "response"]) {
+      const declaredSide = declared[dir]?.fields;
+      const sample = doc[dir];
+      if (declaredSide === undefined) {
+        if (sample !== undefined) problems.push(`${at} 有 ${dir} 但契约未声明 ${dir} 字段面`);
+        continue;
+      }
+      if (sample === undefined) {
+        problems.push(`${at} 缺 ${dir}（契约声明了 ${dir}.fields）`);
+        continue;
+      }
+      problems.push(...validatePayloadAgainstFields(declaredSide, sample, `${at} ${dir}`));
+    }
+  }
+  ok(
+    `端点字段样本逐字段对照契约 request/response fields schema（${endpointFixtures.size} 条，必填/类型/nullable/未声明键）`,
+    problems.length === 0,
+    problems.slice(0, 10).join("；"),
+  );
+}
+
 console.log(
-  `\nfixtures.test.mjs：事件 ${eventFixtures.size}/${wantedEvents.size}、错误 ${errorFixtures.size}/${wantedErrors.size}、连接 ${connFiles.length} —— ` +
+  `\nfixtures.test.mjs：事件 ${eventFixtures.size}/${wantedEvents.size}、错误 ${errorFixtures.size}/${wantedErrors.size}、连接 ${connFiles.length}、端点 ${endpointFixtures.size}/${wantedEndpoints.size} —— ` +
     (bad === 0 ? "OK" : `FAIL（${bad} 条）`),
 );
 process.exit(bad === 0 ? 0 : 1);

@@ -7,6 +7,9 @@
  * 契约形状（字段描述项，默认 `required=true` / `nullable=false`，缺省值在契约里可省略）：
  *   事件：`events[].fields` 是负载对象（`data`）的字段表；必须含 `type:string`。
  *   端点：`endpoints[].request` / `endpoints[].response` = `{ fields: [...] }`（只给声明了字段面的端点）。
+ *     - `response.fields` = 成功响应的 JSON body 顶层字段面（非 JSON 响应不声明，如 `files` 的二进制流）；
+ *     - `request.fields` = 请求入参字段面：POST = JSON body 顶层字段；GET/HEAD = 查询参数
+ *       （HTTP 查询串线上都是字符串，所以声明为 `string`；`required:true` = 必须给出）。
  *   字段项：`{ name, type, required?, nullable?, items?, fields? }`
  *     - `type` ∈ FIELD_TYPES；`object` 可带嵌套 `fields`（不带=开放对象，键不核）；
  *     - `array` 可带 `items`（数组项描述 `{ type, nullable?, items?, fields? }`；不带=不核元素）。
@@ -28,12 +31,35 @@ const FIELD_KEYS = new Set(["name", "type", "required", "nullable", "items", "fi
 const ITEM_KEYS = new Set(["type", "nullable", "items", "fields"]);
 const FIELD_NAME_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-/** X13 只增字段面端点：这些端点的字段 schema 不许缺席（check-protocol 钉）。 */
+/**
+ * 字段面端点清单：这些端点的字段 schema 不许缺席（check-protocol 钉）。
+ *   - X13 只增字段面（dispatch-r14 P-SCHEMA）：sessions-list / workspaces / workspaces-inactive / session-inactive；
+ *   - 客户端高频端点二期（dispatch-r15 P-PROTO）：17 条（health / settings-* / models / commands / subagents* /
+ *     session-{detail,history,entries,prompt,abort,name,model,compact} / files / workspace）。
+ * 方向语义：`response:false` = 该端点没有 JSON 响应体可建模（`files` 是二进制流）。
+ */
 export const REQUIRED_ENDPOINT_SCHEMA = Object.freeze([
   { id: "sessions-list", request: false, response: true, why: "X13：live 行 name/liveness/parked/inactive" },
   { id: "workspaces", request: false, response: true, why: "X13：工作区行 inactive" },
   { id: "workspaces-inactive", request: true, response: true, why: "X13：工作区不活跃标记请求/响应" },
   { id: "session-inactive", request: true, response: true, why: "X13：会话不活跃标记请求/响应" },
+  { id: "health", request: false, response: true, why: "dispatch-r15：/v1/health 数值/版本/tls/判活计数" },
+  { id: "settings-get", request: false, response: true, why: "dispatch-r15：设置面（settings/effective/limits/live/file/error）" },
+  { id: "settings-set", request: true, response: true, why: "dispatch-r15：写 maxLive（可 null 清除）" },
+  { id: "models", request: false, response: true, why: "dispatch-r15：可选模型表" },
+  { id: "commands", request: false, response: true, why: "dispatch-r15：内置 + 扩展命令表（异构行）" },
+  { id: "subagents", request: true, response: true, why: "dispatch-r15：子代理计数/面板（查询参数 + agents[]）" },
+  { id: "subagent-steer", request: true, response: true, why: "dispatch-r15：子代理插话" },
+  { id: "session-detail", request: false, response: true, why: "dispatch-r15：会话详情（snapshot/index/viewer/lineage）" },
+  { id: "session-history", request: true, response: true, why: "dispatch-r15：历史分页（limit/before/around + messages[]）" },
+  { id: "session-entries", request: true, response: true, why: "dispatch-r15：条目回放（since/limit）" },
+  { id: "session-prompt", request: true, response: true, why: "dispatch-r15：发消息（text/images/streamingBehavior + attach 分支）" },
+  { id: "session-abort", request: false, response: true, why: "dispatch-r15：停止当前 run" },
+  { id: "session-name", request: true, response: true, why: "dispatch-r15：会话改名" },
+  { id: "session-model", request: true, response: true, why: "dispatch-r15：会话换模型" },
+  { id: "session-compact", request: false, response: true, why: "dispatch-r15：触发压缩" },
+  { id: "files", request: true, response: false, why: "dispatch-r15：文件下载（查询参数；响应是二进制流，无 JSON 字段面）" },
+  { id: "workspace", request: true, response: true, why: "dispatch-r15：工作区路径校验 + 一级列举" },
 ]);
 
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

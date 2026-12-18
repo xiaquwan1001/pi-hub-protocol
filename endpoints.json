@@ -55,7 +55,173 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "探活 + 版本 + 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）"
+      "summary": "探活 + 版本 + 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "protocolVersion",
+            "type": "integer"
+          },
+          {
+            "name": "version",
+            "type": "string"
+          },
+          {
+            "name": "installedVersion",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "versionSkew",
+            "type": "boolean"
+          },
+          {
+            "name": "webAssetsVersion",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "webAssetsSkew",
+            "type": "boolean"
+          },
+          {
+            "name": "liveSessions",
+            "type": "integer"
+          },
+          {
+            "name": "parkedLive",
+            "type": "integer"
+          },
+          {
+            "name": "liveByLiveness",
+            "type": "object",
+            "fields": [
+              {
+                "name": "active",
+                "type": "integer"
+              },
+              {
+                "name": "parked",
+                "type": "integer"
+              },
+              {
+                "name": "inactive",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "autoStatus",
+            "type": "string"
+          },
+          {
+            "name": "liveLimit",
+            "type": "object",
+            "fields": [
+              {
+                "name": "value",
+                "type": "integer"
+              },
+              {
+                "name": "source",
+                "type": "string"
+              },
+              {
+                "name": "file",
+                "type": "string"
+              },
+              {
+                "name": "error",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "idleMs",
+            "type": "number"
+          },
+          {
+            "name": "unknownEvents",
+            "type": "integer"
+          },
+          {
+            "name": "sessionLock",
+            "type": "string"
+          },
+          {
+            "name": "piVersion",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "piVersionCheckedAt",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "startedAt",
+            "type": "string"
+          },
+          {
+            "name": "restartId",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "interrupted",
+            "type": "integer"
+          },
+          {
+            "name": "listen",
+            "type": "object",
+            "fields": [
+              {
+                "name": "host",
+                "type": "string"
+              },
+              {
+                "name": "port",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "tls",
+            "type": "object",
+            "fields": [
+              {
+                "name": "enabled",
+                "type": "boolean"
+              },
+              {
+                "name": "fingerprint256",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "subject",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "validTo",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "selfSigned",
+                "type": "boolean",
+                "required": false
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "web-login",
@@ -257,7 +423,82 @@
         "android"
       ],
       "status": "stable",
-      "summary": "读取 hub 设置（maxLive 软上限）"
+      "summary": "读取 hub 设置（maxLive 软上限）",
+      "response": {
+        "fields": [
+          {
+            "name": "settings",
+            "type": "object",
+            "fields": [
+              {
+                "name": "maxLive",
+                "type": "integer",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "effective",
+            "type": "object",
+            "fields": [
+              {
+                "name": "value",
+                "type": "integer"
+              },
+              {
+                "name": "source",
+                "type": "string"
+              },
+              {
+                "name": "file",
+                "type": "string"
+              },
+              {
+                "name": "error",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "type": "object",
+            "fields": [
+              {
+                "name": "min",
+                "type": "integer"
+              },
+              {
+                "name": "max",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "live",
+            "type": "object",
+            "fields": [
+              {
+                "name": "count",
+                "type": "integer"
+              },
+              {
+                "name": "cap",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "file",
+            "type": "string"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "settings-set",
@@ -269,7 +510,91 @@
         "android"
       ],
       "status": "stable",
-      "summary": "写入 hub 设置（maxLive 软上限）"
+      "summary": "写入 hub 设置（maxLive 软上限）",
+      "request": {
+        "fields": [
+          {
+            "name": "maxLive",
+            "type": "integer",
+            "nullable": true
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "settings",
+            "type": "object",
+            "fields": [
+              {
+                "name": "maxLive",
+                "type": "integer",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "effective",
+            "type": "object",
+            "fields": [
+              {
+                "name": "value",
+                "type": "integer"
+              },
+              {
+                "name": "source",
+                "type": "string"
+              },
+              {
+                "name": "file",
+                "type": "string"
+              },
+              {
+                "name": "error",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "limits",
+            "type": "object",
+            "fields": [
+              {
+                "name": "min",
+                "type": "integer"
+              },
+              {
+                "name": "max",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "live",
+            "type": "object",
+            "fields": [
+              {
+                "name": "count",
+                "type": "integer"
+              },
+              {
+                "name": "cap",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "file",
+            "type": "string"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "reach",
@@ -306,7 +631,58 @@
         "android"
       ],
       "status": "stable",
-      "summary": "可用模型表（缓存 5 min）"
+      "summary": "可用模型表（缓存 5 min）",
+      "response": {
+        "fields": [
+          {
+            "name": "models",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "provider",
+                  "type": "string"
+                },
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "contextWindow",
+                  "type": "integer",
+                  "nullable": true
+                },
+                {
+                  "name": "reasoning",
+                  "type": "boolean"
+                },
+                {
+                  "name": "input",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "name": "cost",
+                  "type": "object",
+                  "nullable": true
+                },
+                {
+                  "name": "maxTokens",
+                  "type": "integer",
+                  "nullable": true
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "extensions",
@@ -666,7 +1042,149 @@
         "android"
       ],
       "status": "stable",
-      "summary": "本会话子代理计数与状态直方图（V2 面板 &agents=1）"
+      "summary": "本会话子代理计数与状态直方图（V2 面板 &agents=1）",
+      "request": {
+        "fields": [
+          {
+            "name": "session",
+            "type": "string"
+          },
+          {
+            "name": "agents",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "session",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "total",
+            "type": "integer"
+          },
+          {
+            "name": "active",
+            "type": "integer"
+          },
+          {
+            "name": "states",
+            "type": "object"
+          },
+          {
+            "name": "degraded",
+            "type": "object",
+            "fields": [
+              {
+                "name": "unversioned",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "caps",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "agents",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "runId",
+                  "type": "string"
+                },
+                {
+                  "name": "stepCount",
+                  "type": "integer"
+                },
+                {
+                  "name": "label",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "agent",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "state",
+                  "type": "string"
+                },
+                {
+                  "name": "toolCount",
+                  "type": "integer",
+                  "nullable": true
+                },
+                {
+                  "name": "turnCount",
+                  "type": "integer",
+                  "nullable": true
+                },
+                {
+                  "name": "durationMs",
+                  "type": "integer",
+                  "nullable": true
+                },
+                {
+                  "name": "startedAt",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "lastActivityAt",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "failureReason",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "alive",
+                  "type": "boolean"
+                },
+                {
+                  "name": "childSessionId",
+                  "type": "string",
+                  "nullable": true
+                }
+              ]
+            }
+          },
+          {
+            "name": "truncated",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "scannedAt",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
     },
     {
       "id": "subagent-steer",
@@ -678,7 +1196,40 @@
         "android"
       ],
       "status": "stable",
-      "summary": "子代理插话（通道 A：父 live 会话投 `/subagents-steer <runId>[ --child <id>] <text>`）→ 202 {accepted,runId,channel:\"prompt\"}；六个失败码：404 unknown_run / 400 invalid_session / 400 invalid_text / 409 not_alive / 409 server_no_steer / 409 steer_rejected；只承诺 accepted、不承诺 delivered"
+      "summary": "子代理插话（通道 A：父 live 会话投 `/subagents-steer <runId>[ --child <id>] <text>`）→ 202 {accepted,runId,channel:\"prompt\"}；六个失败码：404 unknown_run / 400 invalid_session / 400 invalid_text / 409 not_alive / 409 server_no_steer / 409 steer_rejected；只承诺 accepted、不承诺 delivered",
+      "request": {
+        "fields": [
+          {
+            "name": "session",
+            "type": "string"
+          },
+          {
+            "name": "text",
+            "type": "string"
+          },
+          {
+            "name": "childId",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "accepted",
+            "type": "boolean"
+          },
+          {
+            "name": "runId",
+            "type": "string"
+          },
+          {
+            "name": "channel",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "id": "handoff-capability",
@@ -712,7 +1263,85 @@
         "android"
       ],
       "status": "stable",
-      "summary": "pi 内置斜杠命令 + 扩展命令 / prompt 模板 / skill（缓存 5 min）"
+      "summary": "pi 内置斜杠命令 + 扩展命令 / prompt 模板 / skill（缓存 5 min）",
+      "response": {
+        "fields": [
+          {
+            "name": "commands",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "aliases",
+                  "type": "array",
+                  "required": false,
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                {
+                  "name": "usage",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "description",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "source",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "supported",
+                  "type": "boolean",
+                  "required": false
+                },
+                {
+                  "name": "hint",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "sourceInfo",
+                  "type": "any",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "subcommands",
+                  "type": "array",
+                  "required": false,
+                  "items": {
+                    "type": "object",
+                    "fields": [
+                      {
+                        "name": "value",
+                        "type": "string"
+                      },
+                      {
+                        "name": "description",
+                        "type": "string",
+                        "required": false
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "upload",
@@ -748,7 +1377,25 @@
         "android"
       ],
       "status": "stable",
-      "summary": "下载上传目录或会话 cwd 子树内的文件（支持 Range/HEAD）"
+      "summary": "下载上传目录或会话 cwd 子树内的文件（支持 Range/HEAD）",
+      "request": {
+        "fields": [
+          {
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "name": "session",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "download",
+            "type": "string",
+            "required": false
+          }
+        ]
+      }
     },
     {
       "id": "files-head",
@@ -783,7 +1430,59 @@
         "android"
       ],
       "status": "stable",
-      "summary": "路径是否存在/是目录；&list=1 列一级供路径联想"
+      "summary": "路径是否存在/是目录；&list=1 列一级供路径联想",
+      "request": {
+        "fields": [
+          {
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "name": "list",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "name": "exists",
+            "type": "boolean"
+          },
+          {
+            "name": "isDir",
+            "type": "boolean"
+          },
+          {
+            "name": "home",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "entries",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "isDir",
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "doctor",
@@ -806,7 +1505,248 @@
         "android"
       ],
       "status": "stable",
-      "summary": "单条会话详情（session/index/live/lineage）"
+      "summary": "单条会话详情（session/index/live/lineage）",
+      "response": {
+        "fields": [
+          {
+            "name": "session",
+            "type": "object",
+            "nullable": true,
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "firstUserText",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "status",
+                "type": "string"
+              },
+              {
+                "name": "ready",
+                "type": "boolean"
+              },
+              {
+                "name": "isStreaming",
+                "type": "boolean"
+              },
+              {
+                "name": "isCompacting",
+                "type": "boolean"
+              },
+              {
+                "name": "sessionFile",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "pid",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "name": "lastActivity",
+                "type": "string"
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "ownerPid",
+                "type": "integer",
+                "required": false,
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "index",
+            "type": "object",
+            "nullable": true,
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "preview",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "createdAt",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "empty",
+                "type": "boolean",
+                "required": false
+              },
+              {
+                "name": "lastStatus",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "parentSessionId",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "updatedAt",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "updatedAtMs",
+                "type": "number",
+                "required": false
+              },
+              {
+                "name": "size",
+                "type": "integer",
+                "required": false
+              },
+              {
+                "name": "projectDir",
+                "type": "string",
+                "required": false
+              }
+            ]
+          },
+          {
+            "name": "live",
+            "type": "boolean"
+          },
+          {
+            "name": "readOnly",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "viewer",
+            "type": "object",
+            "required": false,
+            "fields": [
+              {
+                "name": "pid",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "alive",
+                "type": "boolean"
+              },
+              {
+                "name": "mode",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "name": "parentId",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "handedOffTo",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "lineage",
+            "type": "object",
+            "fields": [
+              {
+                "name": "parentId",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "childIds",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "relation",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "source",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "at",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "depth",
+                "type": "integer"
+              },
+              {
+                "name": "kind",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "goal",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "session-delete",
@@ -830,7 +1770,220 @@
         "android"
       ],
       "status": "stable",
-      "summary": "会话历史（优先读会话文件；limit/before 翻页、around 取邻域）"
+      "summary": "会话历史（优先读会话文件；limit/before 翻页、around 取邻域）",
+      "request": {
+        "fields": [
+          {
+            "name": "limit",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "before",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "around",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "source",
+            "type": "string"
+          },
+          {
+            "name": "fromFile",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "messages",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "entryId",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "role",
+                  "type": "string"
+                },
+                {
+                  "name": "text",
+                  "type": "string"
+                },
+                {
+                  "name": "thinking",
+                  "type": "string"
+                },
+                {
+                  "name": "toolCallId",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "toolName",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "isError",
+                  "type": "boolean"
+                },
+                {
+                  "name": "toolCalls",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "fields": [
+                      {
+                        "name": "id",
+                        "type": "string",
+                        "required": false,
+                        "nullable": true
+                      },
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "required": false,
+                        "nullable": true
+                      },
+                      {
+                        "name": "args",
+                        "type": "any",
+                        "nullable": true
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "blocks",
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "fields": [
+                      {
+                        "name": "type",
+                        "type": "string"
+                      },
+                      {
+                        "name": "index",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "turnIndex",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "messageIndex",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "text",
+                        "type": "string",
+                        "required": false
+                      },
+                      {
+                        "name": "id",
+                        "type": "string",
+                        "required": false,
+                        "nullable": true
+                      },
+                      {
+                        "name": "name",
+                        "type": "string",
+                        "required": false,
+                        "nullable": true
+                      },
+                      {
+                        "name": "args",
+                        "type": "any",
+                        "required": false,
+                        "nullable": true
+                      }
+                    ]
+                  }
+                },
+                {
+                  "name": "turnIndex",
+                  "type": "integer"
+                },
+                {
+                  "name": "messageIndex",
+                  "type": "integer"
+                },
+                {
+                  "name": "ts",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "usage",
+                  "type": "object",
+                  "nullable": true
+                },
+                {
+                  "name": "model",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "provider",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "durationMs",
+                  "type": "number",
+                  "nullable": true
+                },
+                {
+                  "name": "stopReason",
+                  "type": "string",
+                  "nullable": true
+                }
+              ]
+            }
+          },
+          {
+            "name": "hasMore",
+            "type": "boolean"
+          },
+          {
+            "name": "total",
+            "type": "integer"
+          },
+          {
+            "name": "nextBefore",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "anchorIndex",
+            "type": "integer",
+            "required": false
+          },
+          {
+            "name": "hasOlder",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "hasNewer",
+            "type": "boolean",
+            "required": false
+          }
+        ]
+      }
     },
     {
       "id": "session-marks",
@@ -867,7 +2020,42 @@
         "android"
       ],
       "status": "stable",
-      "summary": "live 原始条目增量；非 live 诚实返回空集"
+      "summary": "live 原始条目增量；非 live 诚实返回空集",
+      "request": {
+        "fields": [
+          {
+            "name": "since",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "entries",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          {
+            "name": "leafId",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "nextSince",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "session-state",
@@ -929,7 +2117,73 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "投一条 prompt（attach 模式转信箱回 202）"
+      "summary": "投一条 prompt（attach 模式转信箱回 202）",
+      "request": {
+        "fields": [
+          {
+            "name": "text",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "images",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "type",
+                  "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "data",
+                  "type": "string"
+                },
+                {
+                  "name": "mimeType",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          {
+            "name": "streamingBehavior",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "disposition",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "claimed",
+            "type": "boolean"
+          },
+          {
+            "name": "mode",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "owner",
+            "type": "integer",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "forwarded",
+            "type": "boolean",
+            "required": false
+          }
+        ]
+      }
     },
     {
       "id": "session-follow-up",
@@ -963,7 +2217,15 @@
         "android"
       ],
       "status": "stable",
-      "summary": "停止当前 run"
+      "summary": "停止当前 run",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "session-model",
@@ -975,7 +2237,27 @@
         "android"
       ],
       "status": "stable",
-      "summary": "设置会话模型 {provider, modelId}"
+      "summary": "设置会话模型 {provider, modelId}",
+      "request": {
+        "fields": [
+          {
+            "name": "provider",
+            "type": "string"
+          },
+          {
+            "name": "modelId",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "model",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "id": "session-thinking-set",
@@ -999,7 +2281,23 @@
         "android"
       ],
       "status": "stable",
-      "summary": "重命名会话 {name}"
+      "summary": "重命名会话 {name}",
+      "request": {
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "name",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "id": "session-compact",
@@ -1011,7 +2309,15 @@
         "android"
       ],
       "status": "stable",
-      "summary": "触发压缩"
+      "summary": "触发压缩",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "session-command",
@@ -3672,6 +4978,84 @@
       "http": 404,
       "status": "stable",
       "summary": "`PI_HUB_WEB=off` 时网页面整体关闭"
+    },
+    {
+      "code": "body_too_large",
+      "http": 413,
+      "status": "stable",
+      "summary": "请求体超过上限（JSON 体 / 上传原始二进制）"
+    },
+    {
+      "code": "commands_unavailable",
+      "http": 503,
+      "status": "stable",
+      "summary": "读不到可发现命令表（pi RPC `get_commands` 失败）"
+    },
+    {
+      "code": "empty_body",
+      "http": 400,
+      "status": "stable",
+      "summary": "`POST /v1/upload` 的原始二进制体为空"
+    },
+    {
+      "code": "entries_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "`GET /v1/sessions/:id/entries` 读条目失败（非游标失效的其它上游错误）"
+    },
+    {
+      "code": "export_path_invalid",
+      "http": 500,
+      "status": "stable",
+      "summary": "导出 HTML 的落盘路径逃出 exports 目录（服务端不变量破坏）"
+    },
+    {
+      "code": "fork_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "fork 后 pi 没回新的会话 id"
+    },
+    {
+      "code": "invalid_enabled",
+      "http": 400,
+      "status": "stable",
+      "summary": "`enabled` 必须是布尔（`auto-compaction` / `auto-retry`）"
+    },
+    {
+      "code": "invalid_json",
+      "http": 400,
+      "status": "stable",
+      "summary": "请求体不是合法 JSON"
+    },
+    {
+      "code": "invalid_level",
+      "http": 400,
+      "status": "stable",
+      "summary": "`level` 缺失或不是字符串（`POST /v1/sessions/:id/thinking`）"
+    },
+    {
+      "code": "invalid_model",
+      "http": 400,
+      "status": "stable",
+      "summary": "`provider` / `modelId` 缺失或不是字符串（`POST /v1/sessions/:id/model`）"
+    },
+    {
+      "code": "invalid_session_name",
+      "http": 400,
+      "status": "stable",
+      "summary": "`name` 缺失或不是字符串（`POST /v1/sessions/:id/name`）"
+    },
+    {
+      "code": "invalid_ui_answer",
+      "http": 400,
+      "status": "stable",
+      "summary": "扩展 UI 对话框回答必须是 `{value}` / `{confirmed}` / `{cancelled:true}` 之一"
+    },
+    {
+      "code": "models_unavailable",
+      "http": 503,
+      "status": "stable",
+      "summary": "读不到可选模型表（pi RPC `get_available_models` 失败）"
     }
   ]
 }

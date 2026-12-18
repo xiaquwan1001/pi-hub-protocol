@@ -3,9 +3,9 @@
 pi-hub 的**契约包**：`protocol/endpoints.json`（端点 / SSE 事件 / 错误码，单一真源）+ 零依赖 Node 消费入口。
 不自带快照——`import` 时从同目录读 `endpoints.json`，契约改一处，包自动跟到。
 
-内容：79 个端点、38 个 SSE 事件、107 个错误码（计数随契约变动，以 `endpoints.json` 为准）。
+内容：79 个端点、38 个 SSE 事件、120 个错误码（计数随契约变动，以 `endpoints.json` 为准）。
 
-包里还有 `fixtures/`：契约里每条事件 / 每个错误码的**共享负载样本**（decouple-r3），
+包里还有 `fixtures/`：契约里每条事件 / 每个错误码 / 每个声明了字段面的端点的**共享负载样本**（decouple-r3，端点样本 = dispatch-r15），
 三端单测直接喂它，不用各自编假帧。
 
 ## 安装与消费（Node）
@@ -41,11 +41,18 @@ const { ok, fail } = validate();                   // 契约自检，不抛
 - 两者与契约的一致性由 `node protocol/bin/gen.mjs --check`（包内 bin 名 `pi-hub-protocol-gen`）逐字节核对
   （0=同步 / 1=漂移 / 77=安卓仓缺席）。hub 仓的 `scripts/gen-protocol.mjs` 只是转发壳。
 
-## 字段 schema（dispatch-r14 P-SCHEMA）
+## 字段 schema（dispatch-r14 P-SCHEMA / dispatch-r15 P-PROTO）
 
 契约除了名字还声明字段形状：`endpoints.json` 的 `events[].fields`（38 条事件全部声明，`data` 负载字段表，
-必须含 `type:string`）与 `endpoints[].request|response.fields`（X13 字段面端点：`sessions-list` /
-`workspaces` / `workspaces-inactive` / `session-inactive`）。
+必须含 `type:string`）与 `endpoints[].request|response.fields`（21 条端点：X13 只增字段面 4 条 +
+客户端高频端点二期 17 条 —— `health`/`settings-get`/`settings-set`/`models`/`commands`/`subagents`/
+`subagent-steer`/`session-detail`/`session-history`/`session-entries`/`session-prompt`/`session-abort`/
+`session-name`/`session-model`/`session-compact`/`files`/`workspace`）。
+
+- 方向语义：`response.fields` = 成功响应的 JSON body 顶层字段面（非 JSON 响应不声明 —— `files` 的响应是二进制流，
+  所以它只有 `request`）；`request.fields` = 请求入参（POST = JSON body；GET/HEAD = 查询参数，线上均为 `string`）。
+- 透传/动态结构用开放对象（`object` 不带 `fields`）：`session-entries.entries[]`、`subagents.states`、
+  `models[].cost`、`session-history.messages[].usage`。条件出现的字段标 `required:false`。
 
 字段描述项：`{ name, type, required?, nullable?, items?, fields? }`（缺省 `required=true` / `nullable=false`）。
 
@@ -66,10 +73,13 @@ const { ok, fail } = validate();                   // 契约自检，不抛
 fixtures/sse/<event-type>.json    {"frame":"event"|"live"|"gap","event":"message"|"", "data":{...}}
 fixtures/errors/<code>.json       {"http":409,"body":{"error":"...","code":"<code>"}}
 fixtures/connection/<name>.json   {"frame":"live"|"gap"|"comment","data":{...},"why":"..."}
+fixtures/endpoints/<id>.json      {"why":"...","request":{...},"response":{...}}（声明了哪侧就有哪侧）
 ```
 
-- 覆盖口径：契约 `events[]` 里 `clients` 非空的每一条、`errors[]` 的每一条都必须有样本（缺=FAIL、多=FAIL）。
-- 字段对照：每条事件样本的 `data` 逐字段对照契约 `events[].fields`（必填/类型/nullable/未声明键，见上节）。
+- 覆盖口径：契约 `events[]` 里 `clients` 非空的每一条、`errors[]` 的每一条、声明了 `request`/`response` 字段面的端点每一条
+  都必须有样本（缺=FAIL、多=FAIL）。
+- 字段对照：每条事件样本的 `data` / 端点样本的 `request`·`response` 逐字段对照契约字段 schema
+  （必填/类型/nullable/未声明键，见上节）。
 - 校验：`node protocol/fixtures.test.mjs [--fixtures <dir>] [--contract <json>]`（0=全绿 / 1=有红），
   `--selftest` 跑阴控（坏样本必红）。
 - `frame`：普通 data 事件 = `event`（`event:"message"`）；边界帧 = 契约 `resume.boundaryFrame`；
