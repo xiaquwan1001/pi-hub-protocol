@@ -5,6 +5,16 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.10.0 — 2026-12-18（automation-boundaries-r1：GET /v1/usage 薄用量读数端点 + invalid_since 错误码）
+
+> 计划与实现：套件根 `.pi/plans/automation-boundaries-r1/`（HUB-REPORT）。
+> **`protocolVersion` 仍 1**——只增端点/错误码/夹具，不改既有语义（additive）。
+
+- **新增端点 `GET /v1/usage`**（只读用量读数，依赖 `since`；服务端实现 pi-hub 0.62.0）；
+- **新增稳定错误码 `invalid_since`**（400，`since` 参数非法）+ 夹具 `fixtures/errors/invalid_since.json`；
+- **计数**：端点 80、错误码 121（README 同步）；
+- **消费侧生成物**：`node bin/gen.mjs --write` 同步 web/android 常量、夹具与两份 `protocol.lock.json`（`packageVersion` = 1.10.0）。
+
 ## v1.9.1 — 2026-12-18（dispatch-r17：运维卡端点摘要同步续接/自更新默认开）
 
 > 计划与复核：套件根 `.pi/plans/dispatch-r17/`（s-cont 实现，独立复核 REVIEW-server-web/a-cont）；
