@@ -5,6 +5,24 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.11.0 — 2026-12-18（解耦收口：npm 元数据补全 + README 重写为独立包视角；契约零变更）
+
+> 计划：套件根 `.pi/plans/suite-decouple-ui-i18n-r1/`。**`protocolVersion` 仍 1**——本版不动
+> `endpoints.json` 与夹具（80 端点 / 38 事件 / 121 错误码），`contractSha256` 逐字节不变；无 breaking。
+
+- **npm 元数据补全**：`package.json` 补 `homepage` / `bugs` / `keywords` / `engines`（`node >=22.19`），
+  `description` 写明「端点 / SSE 事件 / 错误码 / 字段 schema 契约 + 零依赖 Node 消费入口与生成器」——
+  npm 包页说明与 GitHub 首页 README 对齐。
+- **README 重写为独立包视角**：清掉旧单仓路径（`protocol/endpoints.json`），计数以 `endpoints.json` 实取
+  （80 / 38 / 121），说明本包与 `pi-hub-server` / `pi-hub-web` / `pi-hub-android` 的关系与 `gen` / `diff` 两个 bin，
+  以及客户端 `protocol.lock.json` 的消费方式。
+- **下游解耦/发布形态门以本包为唯一真源**：`pi-hub-server/scripts/check-compat.mjs`（C1..C10 + `--selftest` 阴控）
+  与 `check-pack-install.mjs`（R1..R3 + `--selftest`）读本包 `endpoints.json` / `package.json`，
+  核协议包版本 ↔ web/android `protocol.lock.json` ↔ server 依赖 pin 与 `PROTOCOL_VERSION` 全部对齐；
+  `node bin/gen.mjs --check` 保持三件产物 + 两份 lock 逐字节同步。
+- **消费侧生成物同步**：`node bin/gen.mjs --write` 把 web / android 两份 `protocol.lock.json` 的
+  `packageVersion` 推到 `1.11.0`（`contractSha256` 不变）；web 与 android 的 i18n 与交互统一不触及契约面。
+
 ## v1.10.1 — 2026-12-18（B4 hub 瘦身：`boot_config_invalid` 标 legacy；协议包 1.10.x 补丁）
 
 > `protocolVersion` 仍 1（不删错误码，不判 breaking）；本版为 metadata-only 补丁。

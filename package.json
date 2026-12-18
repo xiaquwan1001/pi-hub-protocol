@@ -1,8 +1,8 @@
 {
   "name": "pi-hub-protocol",
-  "version": "1.10.1",
+  "version": "1.11.0",
   "type": "module",
-  "description": "pi-hub 的端点 / SSE 事件 / 错误码契约，零依赖 Node 消费入口",
+  "description": "pi-hub 的端点 / SSE 事件 / 错误码 / 字段 schema 契约，零依赖 Node 消费入口与生成器",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -30,5 +30,20 @@
   "bin": {
     "pi-hub-protocol-gen": "./bin/gen.mjs",
     "pi-hub-protocol-diff": "./bin/diff.mjs"
+  },
+  "homepage": "https://github.com/xiaquwan1001/pi-hub-protocol#readme",
+  "bugs": {
+    "url": "https://github.com/xiaquwan1001/pi-hub-protocol/issues"
+  },
+  "keywords": [
+    "pi",
+    "pi-hub",
+    "protocol",
+    "contract",
+    "sse",
+    "codegen"
+  ],
+  "engines": {
+    "node": ">=22.19"
   }
 }
