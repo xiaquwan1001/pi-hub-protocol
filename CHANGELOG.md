@@ -5,6 +5,21 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.9.1 — 2026-12-18（dispatch-r17：运维卡端点摘要同步续接/自更新默认开）
+
+> 计划与复核：套件根 `.pi/plans/dispatch-r17/`（s-cont 实现，独立复核 REVIEW-server-web/a-cont）；
+> 本仓 lane 报告 `.pi/plans/dispatch-r17/LANE-release.md`。**`protocolVersion` 仍 1**——只改 3 条端点摘要文本，
+> 不改路径/字段/事件/错误码语义；契约 sha256 随摘要变更（`df6ff24855c4…`）。
+
+- **端点摘要（只改 `summary` 文案，3 条）**：
+  - `admin-status`：标明 `resumeAfterRestart` 与 `allowSelfUpdate` 默认开启；
+  - `admin-settings`：标明明示 `{resumeAfterRestart}` 默认 true、显式 false 仍生效；
+  - `admin-update`：旧「默认关闭，`PI_HUB_ALLOW_SELF_UPDATE!==1` → 403」改为「默认开启，`settings.allowSelfUpdate=false` 或 `PI_HUB_ALLOW_SELF_UPDATE=0` → 403」。
+- **消费侧生成物**：`node bin/gen.mjs --write` 重写 web `protocol.generated.js` / 安卓 `ProtocolGenerated.kt` / `protocol-fixtures.json`
+  与两份 `protocol.lock.json`（`packageVersion` = 1.9.1，`contractSha256` 随上述摘要更新）。
+- **语义口径**（服务端实现见 `pi-hub-server` 0.61.0）：`resumeAfterRestart`/`allowSelfUpdate` 三源都未给值时为 true；
+  settings/env/请求显式 false 仍优先生效；重启续接提示含「未完成的子代理请重新派发」。
+
 ## v1.9.0 — 2026-12-18（dispatch-r15：端点字段 schema 二期 + 稳定错误码补齐）
 
 > 计划与复核：套件根 `.pi/plans/dispatch-r15/`（四子仓总门 50 PASS / 0 FAIL / rc=0；独立复核 PASS-WITH-NOTES）；
