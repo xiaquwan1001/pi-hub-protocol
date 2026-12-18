@@ -992,6 +992,17 @@
       }
     },
     {
+      "id": "usage",
+      "method": "GET",
+      "path": "/v1/usage",
+      "auth": "device",
+      "clients": [
+        "admin"
+      ],
+      "status": "stable",
+      "summary": "只读今日成本读数（插件侧调度器算成本配额用）：since 缺省本地零点（ISO），cwd 可选只扫该工作区；回 {since,date,costUsd,sessions,unreadable,byCwd}（byCwd key=realpath(cwd)）"
+    },
+    {
       "id": "session-inactive",
       "method": "POST",
       "path": "/v1/sessions/:id/inactive",
@@ -4636,6 +4647,12 @@
       "http": 400,
       "status": "stable",
       "summary": "设置类入参不合法"
+    },
+    {
+      "code": "invalid_since",
+      "http": 400,
+      "status": "stable",
+      "summary": "GET /v1/usage 的 since 不是合法 ISO 日期时间"
     },
     {
       "code": "invalid_streaming_behavior",

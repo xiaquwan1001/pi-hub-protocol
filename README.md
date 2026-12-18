@@ -3,7 +3,7 @@
 pi-hub 的**契约包**：`protocol/endpoints.json`（端点 / SSE 事件 / 错误码，单一真源）+ 零依赖 Node 消费入口。
 不自带快照——`import` 时从同目录读 `endpoints.json`，契约改一处，包自动跟到。
 
-内容：79 个端点、38 个 SSE 事件、120 个错误码（计数随契约变动，以 `endpoints.json` 为准）。
+内容：80 个端点、38 个 SSE 事件、121 个错误码（计数随契约变动，以 `endpoints.json` 为准）。
 
 包里还有 `fixtures/`：契约里每条事件 / 每个错误码 / 每个声明了字段面的端点的**共享负载样本**（decouple-r3，端点样本 = dispatch-r15），
 三端单测直接喂它，不用各自编假帧。
