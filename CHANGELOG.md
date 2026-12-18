@@ -5,6 +5,17 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## 未发布（B4 hub 瘦身：`boot_config_invalid` 标 legacy）
+
+> 不 bump `package.json` 版本；`protocolVersion` 仍 1（不删错误码，不判 breaking）。
+
+- **`boot_config_invalid` 改 `status: "legacy"`**（`http: null` 不变，夹具 `fixtures/errors/boot_config_invalid.json` 保留）：
+  hub 侧 boot 调度/CLI 已迁至 pi-taskboard（B4），`/v1/admin/boot` 与服务端该错误码已移除；
+  按 diff 门口径直接删错误码 = breaking，故标 legacy 保留一个发布周期。
+- **消费侧生成物**：`node bin/gen.mjs --write` 同步 web/android 常量、夹具快照与两份 `protocol.lock.json`
+  （`packageVersion` 仍 1.10.0，`contractSha256` 随 `endpoints.json` 更新）。
+- 计数不变：端点 80、SSE 事件 38、错误码 121。
+
 ## v1.10.0 — 2026-12-18（automation-boundaries-r1：GET /v1/usage 薄用量读数端点 + invalid_since 错误码）
 
 > 计划与实现：套件根 `.pi/plans/automation-boundaries-r1/`（HUB-REPORT）。

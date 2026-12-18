@@ -4390,8 +4390,8 @@
     {
       "code": "boot_config_invalid",
       "http": null,
-      "status": "stable",
-      "summary": "开机预约配置不可解析（`/v1/admin/boot` 的失败原因），HTTP 层不直接出现"
+      "status": "legacy",
+      "summary": "开机预约配置不可解析（`/v1/admin/boot` 的失败原因），HTTP 层不直接出现；服务端已移除（B4：boot 调度迁至 pi-taskboard），保留一个发布周期"
     },
     {
       "code": "brief_too_large",
