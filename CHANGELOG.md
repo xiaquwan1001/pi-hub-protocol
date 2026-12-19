@@ -5,6 +5,14 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.12.0 — 2026-12-19（重启控制台：管理面只增字段 + 新错误码 `invalid_resume_selection`）
+
+> `protocolVersion` 仍 **1**（只增字段/错误码）；契约计数 80 端点 / 38 事件 / 122 错误码。
+
+- **`GET /v1/admin/status` 只增字段**：`liveSessions[]` 增 `preview` / `cwd` / `pid` / `liveness` / `inactive` / `meaningful` / `resumeEligible` / `resumeSkipReason`（含空会话，供重启控制台展示「会打断谁、能不能重建」）；`interrupted[]` 增 `resumeSelected` / `prompt` / `continueNotified` / `reason`。
+- **`POST /v1/admin/restart` / `POST /v1/admin/update` 只增请求字段**：`resumeSessions`（显式重建白名单数组；`[]`=一个都不重建，不给=全部可重建）与 `resumePrompts`（`{sessionId: text}` per-session 继续提示覆盖）；restart 响应只增 `selectedSessions`。
+- **新错误码**：`invalid_resume_selection`（400，`resumeSessions`/`resumePrompts` 形状不对或超限）+ `fixtures/errors/invalid_resume_selection.json`；生成物与两份 `protocol.lock.json` 由 `gen --write` 同步（`packageVersion` 1.12.0）。
+
 ## v1.11.0 — 2026-12-18（解耦收口：npm 元数据补全 + README 重写为独立包视角；契约零变更）
 
 > 计划：套件根 `.pi/plans/suite-decouple-ui-i18n-r1/`。**`protocolVersion` 仍 1**——本版不动

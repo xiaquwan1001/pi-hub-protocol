@@ -2489,7 +2489,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "运维卡：版本/模式/开关/中断与 live 会话（主令牌或设备令牌；resumeAfterRestart 与 allowSelfUpdate 默认开启）"
+      "summary": "运维卡/重启控制台：版本/模式/开关/中断与 live 会话全量明细（只增字段：liveSessions[].preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason；interrupted[].resumeSelected/prompt/continueNotified/reason）"
     },
     {
       "id": "admin-settings",
@@ -2512,7 +2512,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "重启 hub（confirm=restart）→ 202 + restartId"
+      "summary": "重启 hub（confirm=restart）→ 202 + restartId；只增请求字段 resumeSessions（显式重建白名单，[]=都不重建，不给=全部可重建）与 resumePrompts（per-session 继续提示覆盖），响应只增 selectedSessions"
     },
     {
       "id": "admin-restart-state",
@@ -2534,7 +2534,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "自更新（confirm=update；默认开启，settings.allowSelfUpdate=false 或 PI_HUB_ALLOW_SELF_UPDATE=0 → 403）"
+      "summary": "自更新（confirm=update；默认开启，settings.allowSelfUpdate=false 或 PI_HUB_ALLOW_SELF_UPDATE=0 → 403）；只增请求字段 resumeSessions / resumePrompts（重启阶段按控制台勾选重建）"
     },
     {
       "id": "admin-update-state",
@@ -5073,6 +5073,12 @@
       "http": 503,
       "status": "stable",
       "summary": "读不到可选模型表（pi RPC `get_available_models` 失败）"
+    },
+    {
+      "code": "invalid_resume_selection",
+      "http": 400,
+      "status": "stable",
+      "summary": "`resumeSessions` 不是字符串数组 / `resumePrompts` 不是 sessionId→字符串对象，或条目超限（`POST /v1/admin/restart|update`）"
     }
   ]
 }
