@@ -5,6 +5,17 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## 未发版 — session-ops-panel-r1 Phase 1（状态投影 + 只读运维面板 + 权限边界按 Q1/Q6/Q7）
+
+> `protocolVersion` 仍 **1**（全部 additive）；契约计数 **83 端点 / 38 事件 / 126 错误码**。
+> 计划与验收：套件根 `.pi/plans/session-ops-panel-r1/`（Phase 1：状态投影收拢 + 只读运维面板 web + 权限边界最小落地）。
+
+- **新端点 `GET /v1/admin/diagnostics`**（只读诊断：配置来源表 / 路径 / 日志尾 `?logBytes=8192` 上限 64KB / 上次 `POST /v1/doctor` 缓存 / systemd / autoStatus / unknownEvents；永不含主令牌、设备令牌或设备哈希）。默认 cookie → `403 admin_requires_token`；**Q6** 主机侧只读开关开启后 cookie GET 只读可读但 `redacted:true`（无 `logTail/paths/配置文件路径`），完整诊断恒限 operator。
+- **`GET /v1/admin/status` 只增字段**：`service`（版本/skew/pid/listen/mode/restartable/modeReason/systemd/systemdAt）、`counts:{live,working,parked,inactive,revivable}`、`canOperate`；`liveSessions[]` 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；`clients` 增 `web`。Q6 只读放行时 `updateHint=null` / `canOperate=false`。
+- **新错误码 `operator_required`**（403）+ `fixtures/errors/operator_required.json`：**Q7 方案 A** 统一门——`POST /v1/sessions/:id/inactive`、`DELETE /v1/sessions/:id`、`POST /v1/settings {maxLive}` 的写路径归 operator（未授权 cookie → 403 `operator_required`；主令牌/设备令牌/已完成配对式一次授权的 web 客户端可写）；`POST /v1/doctor` 重跑同归 operator 门且每身份 5 次/分（`429 rate_limited`）；`/v1/admin/*` 写路径同门。
+- **Q6 viewer 读 `/v1/admin/*`**：默认仍 403 `admin_requires_token`（`test/admin.mjs` 既有断言保留）；主机侧只读开关开启后仅只读 GET 可读、写仍 403。
+- **生成物同步**：`gen --write` 同步 web/android 生成物与两份 `protocol.lock.json`（`packageVersion` 仍 1.12.0，待发版时 bump）。
+
 ## 未发版 — dup-session-send-r1（`POST /v1/sessions` 只增 `clientRequestId` 幂等键）
 
 > `protocolVersion` 仍 **1**（additive）；端点 / 事件 / 错误码计数不变（82 端点 / 38 事件 / 125 错误码）。

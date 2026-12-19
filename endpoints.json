@@ -510,7 +510,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "写入 hub 设置（maxLive 软上限）",
+      "summary": "写入 hub 设置（maxLive 软上限）；Q7 方案 A：写路径归 operator（主令牌/设备令牌/已授权 web 客户端），未授权 cookie → 403 operator_required；GET /v1/settings 仍 cookie 可读",
       "request": {
         "fields": [
           {
@@ -1013,7 +1013,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "会话不活跃标记 {inactive:boolean}：inactive:true 写入持久化标记并停掉该会话 live 进程（只 stop 不删文件、不发 session_deleted，回收槽位）；inactive:false 删除标记（幂等，不 spawn）；回 {ok,id,inactive,stopped}；显式打开/续会话自动清标记，boot/resume 跳过已标记会话",
+      "summary": "会话不活跃标记 {inactive:boolean}：inactive:true 写入持久化标记并停掉该会话 live 进程（只 stop 不删文件、不发 session_deleted，回收槽位）；inactive:false 删除标记（幂等，不 spawn）；回 {ok,id,inactive,stopped}；显式打开/续会话自动清标记，boot/resume 跳过已标记会话；Q7 方案 A：写路径归 operator（未授权 cookie → 403 operator_required；已授权 web operator/主令牌/设备令牌可写）",
       "request": {
         "fields": [
           {
@@ -1504,7 +1504,7 @@
         "admin"
       ],
       "status": "internal",
-      "summary": "诊断：能否起 pi、模型表能否读到"
+      "summary": "诊断重跑：能否起 pi、模型表能否读到；session-ops-panel-r1 Phase 1 起归 operator 门（未授权 cookie → 403 operator_required）且每身份 5 次/分（429 rate_limited）；普通只读走 GET /v1/admin/diagnostics 的缓存结果"
     },
     {
       "id": "session-detail",
@@ -1769,7 +1769,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "停进程；delete=1 连会话文件一起删（被其它活进程持有 → 409）"
+      "summary": "停进程；delete=1 连会话文件一起删（被其它活进程持有 → 409）；Q7 方案 A：写路径（stop 与 delete=1）归 operator（未授权 cookie → 403 operator_required）"
     },
     {
       "id": "session-history",
@@ -2510,10 +2510,11 @@
       "path": "/v1/admin/status",
       "auth": "primary",
       "clients": [
+        "web",
         "android"
       ],
       "status": "stable",
-      "summary": "运维卡/重启控制台：版本/模式/开关/中断与 live 会话全量明细（只增字段：liveSessions[].preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason；interrupted[].resumeSelected/prompt/continueNotified/reason）"
+      "summary": "运维卡/重启控制台 + 只读运维面板概览：版本/模式/开关/中断与 live 会话全量明细。**只增**（session-ops-panel-r1 Phase 1）：`service`（{running,pid,startedAt,version,installedVersion,versionSkew,webAssetsVersion,webAssetsSkew,listen,mode,restartable,modeReason,systemd,systemdAt}）、`counts`（{live,working,parked,inactive,revivable}，由 SessionView 聚合）、`canOperate`；liveSessions[] 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；既有 live 行字段 `preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason`；interrupted[] `resumeSelected/prompt/continueNotified/reason`。鉴权：默认只认主令牌/设备令牌（cookie 403 admin_requires_token）；Q6 主机侧只读开关开启（ops-auth.json readOnlyAdmin=true）后 cookie GET 只读可读（此时 updateHint 置 null、canOperate=false）。"
     },
     {
       "id": "admin-settings",
@@ -2524,7 +2525,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "运维卡设置 {resumeAfterRestart}（默认 true；显式 false 仍生效）"
+      "summary": "运维卡设置 {resumeAfterRestart}（默认 true；显式 false 仍生效）；写路径归 operator（主令牌/设备令牌/已授权 web 客户端），未授权 cookie → 403 operator_required"
     },
     {
       "id": "admin-restart",
@@ -2570,6 +2571,17 @@
       ],
       "status": "stable",
       "summary": "安装日志尾巴与退出码"
+    },
+    {
+      "id": "admin-diagnostics",
+      "method": "GET",
+      "path": "/v1/admin/diagnostics",
+      "auth": "primary",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "运维诊断只读（session-ops-panel-r1 Phase 1）：`{ok,at,operator,redacted?,config:[{key,value,source,file?}],paths:{configDir,sessionsDir,agentDir,logFile},logTail:{file,bytes,text},doctor?,systemd,systemdAt,autoStatus,unknownEvents}`；`?logBytes=8192`（上限 64KB）；响应永不含主令牌/设备令牌/设备哈希（日志尾巴做 Bearer/长十六进制脱敏）。鉴权：默认 cookie 403 admin_requires_token；Q6 主机侧只读开关开启后 cookie GET 只读可读，但 `redacted:true`（无 logTail/paths/配置文件路径）；完整诊断（logTail/paths/config.file）恒限 operator；重跑诊断走 `POST /v1/doctor`（operator + 每身份 5 次/分），本端点只返回其缓存结果。Q1 配对式一次授权（HTTP 端点 POST /v1/web/ops-authorize）与主机侧授权码生成属 Phase 2。"
     }
   ],
   "events": [
@@ -5176,6 +5188,12 @@
       "http": 400,
       "status": "stable",
       "summary": "`resumeSessions` 不是字符串数组 / `resumePrompts` 不是 sessionId→字符串对象，或条目超限（`POST /v1/admin/restart|update`）"
+    },
+    {
+      "code": "operator_required",
+      "http": 403,
+      "status": "stable",
+      "summary": "运维写操作需要 operator 授权（主令牌/设备令牌，或已完成配对式一次授权的 web 客户端）；未授权 cookie 保持只读（Q1/Q7，session-ops-panel-r1）"
     }
   ]
 }
