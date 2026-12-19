@@ -5,6 +5,14 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.12.1 — 2026-12-19（契约包发版：queue-reorder-r1 / dup-session-send-r1 / session-ops-panel-r1 Phase 1 契约增量，protocolVersion 仍 1）
+
+> 本版把仓库内三段「未发版」契约变更一起打包发布（全部 additive，`protocolVersion` 仍 1；契约计数 83 端点 / 38 事件 / 126 错误码）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.12.1。
+
+- queue-reorder-r1：`queue` 事件只增 `items`/`version` + `POST /v1/sessions/:id/queue/move` + `GET /v1/sessions/:id/queue` + `invalid_queue_move`/`queue_conflict`/`queue_entry_not_movable` 错误码与夹具。
+- dup-session-send-r1：`POST /v1/sessions` 请求只增可选 `clientRequestId` 幂等键说明。
+- session-ops-panel-r1 Phase 1：新端点 `GET /v1/admin/diagnostics`；`GET /v1/admin/status` 只增投影字段；新错误码 `operator_required`（详见下方对应段落）。
+
 ## 未发版 — session-ops-panel-r1 Phase 1（状态投影 + 只读运维面板 + 权限边界按 Q1/Q6/Q7）
 
 > `protocolVersion` 仍 **1**（全部 additive）；契约计数 **83 端点 / 38 事件 / 126 错误码**。
