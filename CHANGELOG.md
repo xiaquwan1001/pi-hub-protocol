@@ -11,9 +11,10 @@
 > 计划与验收：套件根 `.pi/plans/session-ops-panel-r1/`（Phase 1：状态投影收拢 + 只读运维面板 web + 权限边界最小落地）。
 
 - **新端点 `GET /v1/admin/diagnostics`**（只读诊断：配置来源表 / 路径 / 日志尾 `?logBytes=8192` 上限 64KB / 上次 `POST /v1/doctor` 缓存 / systemd / autoStatus / unknownEvents；永不含主令牌、设备令牌或设备哈希）。默认 cookie → `403 admin_requires_token`；**Q6** 主机侧只读开关开启后 cookie GET 只读可读但 `redacted:true`（无 `logTail/paths/配置文件路径`），完整诊断恒限 operator。
-- **`GET /v1/admin/status` 只增字段**：`service`（版本/skew/pid/listen/mode/restartable/modeReason/systemd/systemdAt）、`counts:{live,working,parked,inactive,revivable}`、`canOperate`；`liveSessions[]` 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；`clients` 增 `web`。Q6 只读放行时 `updateHint=null` / `canOperate=false`。
-- **新错误码 `operator_required`**（403）+ `fixtures/errors/operator_required.json`：**Q7 方案 A** 统一门——`POST /v1/sessions/:id/inactive`、`DELETE /v1/sessions/:id`、`POST /v1/settings {maxLive}` 的写路径归 operator（未授权 cookie → 403 `operator_required`；主令牌/设备令牌/已完成配对式一次授权的 web 客户端可写）；`POST /v1/doctor` 重跑同归 operator 门且每身份 5 次/分（`429 rate_limited`）；`/v1/admin/*` 写路径同门。
-- **Q6 viewer 读 `/v1/admin/*`**：默认仍 403 `admin_requires_token`（`test/admin.mjs` 既有断言保留）；主机侧只读开关开启后仅只读 GET 可读、写仍 403。
+- **`GET /v1/admin/status` 只增字段**：`service`（版本/skew/pid/listen/mode/restartable/modeReason/systemd/systemdAt）、`counts:{live,working,parked,inactive,revivable}`（聚合范围 = liveSessions 的 live 行；live-only 聚合下 `revivable` 恒 0，全量聚合留 Phase 2）、`canOperate`；`liveSessions[]` 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；`clients` 增 `web`。Q6 只读放行时 `updateHint=null` / `canOperate=false`。
+- **新错误码 `operator_required`**（403）+ `fixtures/errors/operator_required.json`：**Q7 方案 A** 统一门——`POST /v1/sessions/:id/inactive`、`DELETE /v1/sessions/:id`、`POST /v1/settings {maxLive}`、`POST /v1/workspaces/inactive`（复核 P1-1：同类会话级批量停止 + 持久偏好写入，同批入 operator 门）的写路径归 operator（未授权 cookie → 403 `operator_required`；主令牌/设备令牌/已完成配对式一次授权的 web 客户端可写）；`POST /v1/doctor` 重跑同归 operator 门且每身份 5 次/分（`429 rate_limited`）；`/v1/admin/*` 写路径同门。
+- **Q6 viewer 读 `/v1/admin/*`**：默认仍 403 `admin_requires_token`（`test/admin.mjs` 既有断言保留）；主机侧只读开关开启后仅只读 GET 可读、写仍 403；redacted 诊断的 doctor 缓存同时剥离主机路径（`sessionsDir.path`/`pi.sessionFile`，复核 P2-1）。
+- **`live_sessions` SSE 快照行不改形状**（复核 P2-3）：SessionView 权威字段只进 `/v1/sessions` 行与 `/v1/admin/status.liveSessions`；SSE 快照/增量仍只带契约已声明字段（要扩到 SSE 需后续契约 additive）。
 - **生成物同步**：`gen --write` 同步 web/android 生成物与两份 `protocol.lock.json`（`packageVersion` 仍 1.12.0，待发版时 bump）。
 
 ## 未发版 — dup-session-send-r1（`POST /v1/sessions` 只增 `clientRequestId` 幂等键）

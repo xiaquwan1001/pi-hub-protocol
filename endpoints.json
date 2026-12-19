@@ -953,7 +953,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "工作区不活跃标记 {path,inactive}：写入/删除持久化标记；inactive:true 时停掉该工作区全部 live 会话（只 stop 不删文件）；回 {ok,path,inactive,stopped,failed}",
+      "summary": "工作区不活跃标记 {path,inactive}：写入/删除持久化标记；inactive:true 时停掉该工作区全部 live 会话（只 stop 不删文件）；回 {ok,path,inactive,stopped,failed}；Q7 方案 A（统一门，复核 P1-1）：写路径归 operator（主令牌/设备令牌/已授权 web 客户端），未授权 cookie → 403 operator_required；写仍强制 x-pi-csrf",
       "request": {
         "fields": [
           {
@@ -2514,7 +2514,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "运维卡/重启控制台 + 只读运维面板概览：版本/模式/开关/中断与 live 会话全量明细。**只增**（session-ops-panel-r1 Phase 1）：`service`（{running,pid,startedAt,version,installedVersion,versionSkew,webAssetsVersion,webAssetsSkew,listen,mode,restartable,modeReason,systemd,systemdAt}）、`counts`（{live,working,parked,inactive,revivable}，由 SessionView 聚合）、`canOperate`；liveSessions[] 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；既有 live 行字段 `preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason`；interrupted[] `resumeSelected/prompt/continueNotified/reason`。鉴权：默认只认主令牌/设备令牌（cookie 403 admin_requires_token）；Q6 主机侧只读开关开启（ops-auth.json readOnlyAdmin=true）后 cookie GET 只读可读（此时 updateHint 置 null、canOperate=false）。"
+      "summary": "运维卡/重启控制台 + 只读运维面板概览：版本/模式/开关/中断与 live 会话全量明细。**只增**（session-ops-panel-r1 Phase 1）：`service`（{running,pid,startedAt,version,installedVersion,versionSkew,webAssetsVersion,webAssetsSkew,listen,mode,restartable,modeReason,systemd,systemdAt}）、`counts`（{live,working,parked,inactive,revivable}；聚合范围 = 本响应 liveSessions 的 live 会话行，revivable 在当前 live-only 聚合下恒 0，全量 closed/external 聚合留 Phase 2）、`canOperate`；liveSessions[] 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；既有 live 行字段 `preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason`；interrupted[] `resumeSelected/prompt/continueNotified/reason`。鉴权：默认只认主令牌/设备令牌（cookie 403 admin_requires_token）；Q6 主机侧只读开关开启（ops-auth.json readOnlyAdmin=true）后 cookie GET 只读可读（此时 updateHint 置 null、canOperate=false）。"
     },
     {
       "id": "admin-settings",
@@ -2581,7 +2581,7 @@
         "web"
       ],
       "status": "stable",
-      "summary": "运维诊断只读（session-ops-panel-r1 Phase 1）：`{ok,at,operator,redacted?,config:[{key,value,source,file?}],paths:{configDir,sessionsDir,agentDir,logFile},logTail:{file,bytes,text},doctor?,systemd,systemdAt,autoStatus,unknownEvents}`；`?logBytes=8192`（上限 64KB）；响应永不含主令牌/设备令牌/设备哈希（日志尾巴做 Bearer/长十六进制脱敏）。鉴权：默认 cookie 403 admin_requires_token；Q6 主机侧只读开关开启后 cookie GET 只读可读，但 `redacted:true`（无 logTail/paths/配置文件路径）；完整诊断（logTail/paths/config.file）恒限 operator；重跑诊断走 `POST /v1/doctor`（operator + 每身份 5 次/分），本端点只返回其缓存结果。Q1 配对式一次授权（HTTP 端点 POST /v1/web/ops-authorize）与主机侧授权码生成属 Phase 2。"
+      "summary": "运维诊断只读（session-ops-panel-r1 Phase 1）：`{ok,at,operator,redacted?,config:[{key,value,source,file?}],paths:{configDir,sessionsDir,agentDir,logFile},logTail:{file,bytes,text},doctor?,systemd,systemdAt,autoStatus,unknownEvents}`；`?logBytes=8192`（上限 64KB）；响应永不含主令牌/设备令牌/设备哈希（日志尾巴做 Bearer/长十六进制脱敏）。鉴权：默认 cookie 403 admin_requires_token；Q6 主机侧只读开关开启后 cookie GET 只读可读，但 `redacted:true`（无 logTail/paths/配置文件路径，doctor 缓存也剥离 sessionsDir.path 与 pi.sessionFile，复核 P2-1）；完整诊断（logTail/paths/config.file/doctor 原始路径）恒限 operator；重跑诊断走 `POST /v1/doctor`（operator + 每身份 5 次/分），本端点只返回其缓存结果。Q1 配对式一次授权（HTTP 端点 POST /v1/web/ops-authorize）与主机侧授权码生成属 Phase 2。"
     }
   ],
   "events": [
