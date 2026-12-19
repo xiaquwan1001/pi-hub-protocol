@@ -5,6 +5,16 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## 未发版 — queue-reorder-r1（排队消息改序/切换 kind：事件扩字段 + 新端点 + 新错误码）
+
+> `protocolVersion` 仍 **1**（全部 additive）；契约计数 **82 端点 / 38 事件 / 125 错误码**。
+> 计划与验收：套件根 `.pi/plans/queue-reorder-r1/`（Stage 0 契约+纯函数，Stage 1 服务端；web/android 消费另派 Stage 2/3）。
+
+- **事件 `queue` 只增字段**：新增 `items:[{id,kind,index,text,source,sourceTag,locked}]` 与 `version`（`items[].index` 冻结为该 kind 内下标，不是 `items` 数组下标）；`steering`/`followUp` 逐字不变；夹具 `fixtures/sse/queue.json` 同步（含 system/sourceTag 样本）。两个新字段标 `required:false`（additive 语义：旧服务端 ≤1.12.0 的帧没有它们，客户端按缺省降级，不得因为缺字段拒帧）。
+- **新端点**：`POST /v1/sessions/:id/queue/move`（同 kind 改序 splice 语义；跨 kind 切属性省略 `to.index` 保持原相对位置钳制 `min(fromIndex,目标组长度)`；`expectedText`/`expectedVersion`/`opId`）与 `GET /v1/sessions/:id/queue`（只读影子快照 `{steering,followUp,items,version,known}`）。既有 `queue/clear|remove|update` 响应只增 `items`/`version`、请求只增可选 `id`/`expectedVersion`/`opId`。
+- **新错误码**：`invalid_queue_move`（400）、`queue_conflict`（409，响应体 `error.data.current` 附当前权威队列快照）、`queue_entry_not_movable`（409，策略预留位；用户裁定系统/插件通知不锁，`locked` 默认 false）+ 三条 `fixtures/errors/*.json`；错误体新增可选 `data` 约定（additive，不改 `message/code/hint`）。
+- **消费侧生成物**：`gen --write` 同步 web/android 常量、夹具快照与两份 `protocol.lock.json`（`packageVersion` 仍取 `package.json`，待发版时 bump）。web/android 消费由 Stage 2/3 落地（`check-protocol.mjs` 的 `PENDING_CLIENT_ENDPOINTS` 临时登记两新端点）。
+
 ## v1.12.0 — 2026-12-19（重启控制台：管理面只增字段 + 新错误码 `invalid_resume_selection`）
 
 > `protocolVersion` 仍 **1**（只增字段/错误码）；契约计数 80 端点 / 38 事件 / 122 错误码。

@@ -2420,7 +2420,31 @@
         "android"
       ],
       "status": "stable",
-      "summary": "清空排队消息，返回被移除的文本"
+      "summary": "清空排队消息，返回被移除的文本（响应只增 `items`/`version`：清空后 items=[]）"
+    },
+    {
+      "id": "session-queue-get",
+      "method": "GET",
+      "path": "/v1/sessions/:id/queue",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "只读取 hub 影子队列快照 `{steering,followUp,items,version,known}`：不触发 clear、不 spawn、不写 pi；`known:false` = 尚未观测过可信快照（新开/重启后，items=[]/version=0）"
+    },
+    {
+      "id": "session-queue-move",
+      "method": "POST",
+      "path": "/v1/sessions/:id/queue/move",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "移动/切换排队消息的 kind：请求 `{id?|from:{kind,index}, expectedText?, to:{kind,index?}, expectedVersion?, opId?}`；同 kind 先删后插（to.index 上界=删源后长度，等于删除前长度视为末尾）；跨 kind 省略/为 null 的 `to.index` 按保持原相对位置钳制 `min(fromIndex,目标组长度)`；响应 `{steering,followUp,items,version}`（只增 items/version）；错误 400 invalid_queue_kind/index/move/text、409 queue_conflict（带 error.data.current）、409 queue_entry_not_movable、500 queue_rewrite_failed"
     },
     {
       "id": "session-queue-remove",
@@ -2432,7 +2456,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "撤回一条排队消息（{kind:\"steering\"|\"followUp\", index}），返回重投后的新队列"
+      "summary": "撤回一条排队消息（{id? | kind:\"steering\"|\"followUp\", index}），返回重投后的新队列（只增 items/version）"
     },
     {
       "id": "session-queue-update",
@@ -2443,7 +2467,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "编辑一条排队消息（{kind, index, text}），返回重投后的新队列"
+      "summary": "编辑一条排队消息（{id? | kind, index, text}），返回重投后的新队列（只增 items/version）"
     },
     {
       "id": "session-retry-abort",
@@ -3028,7 +3052,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "排队消息",
+      "summary": "排队消息（`items[].index` 为该 kind 内的下标 0..该 kind 长度-1，不是 `items` 扁平数组下标；`steering`/`followUp` 逐字不变，`items`/`version` 是只增字段且 `required:false`（本版服务端必发；旧服务端 ≤1.12.0 的帧没有它们，客户端按缺省降级））",
       "fields": [
         {
           "name": "type",
@@ -3047,6 +3071,61 @@
           "items": {
             "type": "string"
           }
+        },
+        {
+          "name": "items",
+          "type": "array",
+          "required": false,
+          "items": {
+            "type": "object",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "kind",
+                "type": "string"
+              },
+              {
+                "name": "index",
+                "type": "integer"
+              },
+              {
+                "name": "text",
+                "type": "string"
+              },
+              {
+                "name": "source",
+                "type": "string"
+              },
+              {
+                "name": "sourceTag",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "source",
+                    "type": "string"
+                  },
+                  {
+                    "name": "kind",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              },
+              {
+                "name": "locked",
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        {
+          "name": "version",
+          "type": "integer",
+          "required": false
         }
       ]
     },
@@ -4607,6 +4686,12 @@
       "summary": "`kind` 只接受 `steering`/`followUp`"
     },
     {
+      "code": "invalid_queue_move",
+      "http": 400,
+      "status": "stable",
+      "summary": "move 请求形状非法（既无 id 也无 from、to 缺失/形状错、同 kind 省略 to.index、目标项文本以 `/` 开头不可重投）"
+    },
+    {
       "code": "invalid_queue_text",
       "http": 400,
       "status": "stable",
@@ -4781,10 +4866,22 @@
       "summary": "pi 拒收该 prompt/follow-up"
     },
     {
+      "code": "queue_conflict",
+      "http": 409,
+      "status": "stable",
+      "summary": "队列冲突：`expectedVersion` 过期 / id 已不在 / `expectedText` 不符 / 真实快照与影子不一致；响应 body 附 `error.data.current = {steering,followUp,items,version,known}`"
+    },
+    {
+      "code": "queue_entry_not_movable",
+      "http": 409,
+      "status": "stable",
+      "summary": "目标排队项 `locked:true` 禁止改序/切 kind（策略预留位；当前 locked 恒 false，默认不触发）"
+    },
+    {
       "code": "queue_rewrite_failed",
       "http": 500,
       "status": "stable",
-      "summary": "重投排队消息失败（已尽力回滚原队列）"
+      "summary": "重投排队消息失败（已尽力回滚原队列；error.data.current 带最佳已知快照）"
     },
     {
       "code": "rate_limited",
