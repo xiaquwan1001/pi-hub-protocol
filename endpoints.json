@@ -882,7 +882,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "建/续会话 {cwd,id?,name?,model?,boot?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；新会话广播 session_added）"
+      "summary": "建/续会话 {cwd,id?,name?,model?,boot?,clientRequestId?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；新会话广播 session_added；clientRequestId=新建会话幂等键：同 auth+key 60s 内重复/并发只建一次并返回同一 session，不带 id 时生效，失败不缓存）"
     },
     {
       "id": "workspaces",

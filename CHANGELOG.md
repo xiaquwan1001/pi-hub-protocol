@@ -5,6 +5,14 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## 未发版 — dup-session-send-r1（`POST /v1/sessions` 只增 `clientRequestId` 幂等键）
+
+> `protocolVersion` 仍 **1**（additive）；端点 / 事件 / 错误码计数不变（82 端点 / 38 事件 / 125 错误码）。
+> 计划与验收：套件根 `.pi/plans/dup-session-send-r1/`（修复 2026-12-19 07:34 网页连按 Enter 并发建出两个同名会话）。
+
+- **`POST /v1/sessions` 请求只增可选字段 `clientRequestId`**（字符串；新建会话幂等键）：仅不带 `id` 的新建路径生效，同鉴权主体 + 同 key 在 60 s 内重复/并发只创建一次并返回首次的同一 `{session, boot}`，不重复广播 `session_added`；失败不缓存（可重试）；不同 key / 不同 auth 各自创建；不带该字段保持旧行为（resume 带 `id` 语义不变）。
+- **生成物同步**：`gen --write` 同步 web/android 生成物与两份 `protocol.lock.json`（`packageVersion` 仍 1.12.0，待发版时 bump）。
+
 ## 未发版 — queue-reorder-r1（排队消息改序/切换 kind：事件扩字段 + 新端点 + 新错误码）
 
 > `protocolVersion` 仍 **1**（全部 additive）；契约计数 **82 端点 / 38 事件 / 125 错误码**。
