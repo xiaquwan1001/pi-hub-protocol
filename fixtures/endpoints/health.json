@@ -10,6 +10,7 @@
     "webAssetsSkew": false,
     "liveSessions": 1,
     "parkedLive": 0,
+    "waitingLive": 1,
     "liveByLiveness": {
       "active": 1,
       "parked": 0,

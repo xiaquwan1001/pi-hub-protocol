@@ -96,6 +96,22 @@ if (SELFTEST) {
       console.log(`FAIL selftest:session_live 缺 inactive 仍绿/未命中 (rc=${badDelta.status})`);
       console.log(badDelta.out.split("\n").slice(-6).join("\n"));
     }
+    // Q10/H-4 只读观测字段：session_live 缺 waiting/expectWakeCount 必红
+    const mutateSessionLiveWaiting = (dir) => {
+      const file = path.join(dir, "sse/session_live.json");
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      delete doc.data.waiting;
+      delete doc.data.expectWakeCount;
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    const badWaiting = run(mutateSessionLiveWaiting);
+    if (badWaiting.status === 1 && badWaiting.out.includes("session_live 缺 waiting 布尔 + expectWakeCount 数字")) {
+      console.log("PASS selftest:session_live 缺 waiting/expectWakeCount → 必红 (rc=1)");
+    } else {
+      selftestBad++;
+      console.log(`FAIL selftest:session_live 缺 waiting/expectWakeCount 仍绿/未命中 (rc=${badWaiting.status})`);
+      console.log(badWaiting.out.split("\n").slice(-6).join("\n"));
+    }
 
     // ----- dispatch-r14 P-SCHEMA：字段 schema 阴控（样本坏 / 契约坏都必须红） -----
     const expectRed = (name, res, needle) => {
@@ -382,6 +398,23 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
   if (typeof d.inactive !== "boolean") problems.push("缺 inactive 布尔");
   if (typeof d.liveness !== "string") problems.push("缺 liveness");
   ok("sse/session_live.json 含 inactive 布尔与 liveness（契约只增字段有样本）", problems.length === 0, problems.join("；"));
+}
+// ---------- 6b) Q10/H-4 只读观测字段样本（waiting/expectWakeCount，不暴露 ref/deadline） ----------
+{
+  const { doc: lsDoc } = readJson(path.join(sseDir, "live_sessions.json"));
+  const { doc: slDoc } = readJson(path.join(sseDir, "session_live.json"));
+  const rows = Array.isArray(lsDoc?.data?.sessions) ? lsDoc.data.sessions : [];
+  const d = slDoc?.data ?? {};
+  const problems = [];
+  for (const r of rows) {
+    if (typeof r?.waiting !== "boolean") problems.push(`live_sessions 行 ${r?.id ?? "?"} 缺 waiting 布尔`);
+    if (typeof r?.expectWakeCount !== "number") problems.push(`live_sessions 行 ${r?.id ?? "?"} 缺 expectWakeCount 数字`);
+  }
+  if (typeof d.waiting !== "boolean") problems.push("session_live 缺 waiting 布尔 + expectWakeCount 数字（waiting 缺）");
+  if (typeof d.expectWakeCount !== "number") problems.push("session_live 缺 waiting 布尔 + expectWakeCount 数字（expectWakeCount 缺）");
+  const payload = JSON.stringify({ live: lsDoc?.data ?? null, delta: d });
+  if (/"ref"\s*:|"deadline"\s*:/.test(payload)) problems.push("只读观测字段暴露了 ref/deadline 字段名");
+  ok("sse/live_sessions.json 行与 sse/session_live.json 含 waiting 布尔 + expectWakeCount 数字（不暴露 ref/deadline）", problems.length === 0, problems.join("；"));
 }
 
 // ---------- 7) 事件样本 ↔ 契约 events[].fields（dispatch-r14 P-SCHEMA） ----------

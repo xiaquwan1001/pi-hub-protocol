@@ -5,6 +5,17 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.13.0 — 2026-12-19（sudo-bridge-r1 Lane2：sudo bridge 转发事件/端点 + 3 错误码，protocolVersion 仍 1）
+
+> 计划与验收：套件根 `.pi/plans/sudo-bridge-r1/`（Lane 2：协议 additive + 服务端转发/端点/传输门）。全部 additive，`protocolVersion` 仍 **1**；契约计数 **84 端点 / 40 事件 / 129 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.13.0。
+
+- **新事件 `bridge_request`**（clients web+android）：字段 `type` / `reqId` / `kind`(`confirm`|`password`) / `command` / `reason` / `timeout`(integer|null) / `toolCallId`(string|null)；**绝不含 password/秘密**；进环形缓冲可回放（夹具 `fixtures/sse/bridge_request.json`）。
+- **新事件 `bridge_resolved`**（clients web+android）：字段 `type` / `reqId` / `outcome`（`confirmed`/`declined`/`password_provided`/`cancelled`/`timeout`/`peer_closed`/`error`）；用于多端 dismiss 与重连一致性（无秘密；夹具 `fixtures/sse/bridge_resolved.json`）。
+- **新端点 `session-bridge-answer`**：`POST /v1/sessions/:id/bridge/:reqId`（auth device，clients web+android）；请求三选一 `{confirmed:boolean}`（仅 confirm）| `{password:string}`（仅 password，1..1024）| `{cancelled:true}`；响应 `{ok:true}`（不回显密码）；端点夹具 `fixtures/endpoints/session-bridge-answer.json`。
+- **新错误码（+3）**：`unknown_bridge_request`（409）、`invalid_bridge_answer`（400）、`insecure_bridge_transport`（403）+ 三条 `fixtures/errors/*.json`。密码答案传输门默认严格（TLS 或本机直连 `isLocalRequest`），显式逃生阀能力接口 `PI_HUB_ALLOW_PLAINTEXT_SUDO_PASSWORD=1` 默认 off。
+- **消费侧生成物**：`bin/gen.mjs --write` 同步 web/android 常量、夹具快照与两份 `protocol.lock.json`；web/android 掩码 UI 消费属 Lane 3（`check-protocol.mjs` 的 PENDING 表临时登记，Lane 3 落地后删除）。
+- **同轮文案/语义（rewind-any-point-r1 N6，零契约形状变更）**：`session-entries` 的 summary 更新为「非 live 读会话文件原始树记录（不 spawn，形状不变）」；`/tree <entryId>` 放开任意 entry（同会话原地换叶，landing before/at、幂等 unchanged、warnings）为服务端行为与文档同步，未新增端点/事件/错误码。
+
 ## v1.12.1 — 2026-12-19（契约包发版：queue-reorder-r1 / dup-session-send-r1 / session-ops-panel-r1 Phase 1 契约增量，protocolVersion 仍 1）
 
 > 本版把仓库内三段「未发版」契约变更一起打包发布（全部 additive，`protocolVersion` 仍 1；契约计数 83 端点 / 38 事件 / 126 错误码）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.12.1。

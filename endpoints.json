@@ -97,6 +97,11 @@
             "type": "integer"
           },
           {
+            "name": "waitingLive",
+            "type": "number",
+            "required": false
+          },
+          {
             "name": "liveByLiveness",
             "type": "object",
             "fields": [
@@ -690,6 +695,7 @@
       "path": "/v1/extensions",
       "auth": "device",
       "clients": [
+        "web",
         "android"
       ],
       "status": "stable",
@@ -701,6 +707,7 @@
       "path": "/v1/plugins",
       "auth": "device",
       "clients": [
+        "web",
         "android"
       ],
       "status": "stable",
@@ -784,6 +791,16 @@
                 {
                   "name": "liveness",
                   "type": "string",
+                  "required": false
+                },
+                {
+                  "name": "waiting",
+                  "type": "boolean",
+                  "required": false
+                },
+                {
+                  "name": "expectWakeCount",
+                  "type": "number",
                   "required": false
                 },
                 {
@@ -2031,7 +2048,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "live 原始条目增量；非 live 诚实返回空集",
+      "summary": "live 原始条目增量；非 live 读会话文件原始树记录（不 spawn，形状不变）",
       "request": {
         "fields": [
           {
@@ -2409,6 +2426,45 @@
       ],
       "status": "stable",
       "summary": "回答扩展 UI 对话框（未知/过期 → 409 unknown_ui_request）"
+    },
+    {
+      "id": "session-bridge-answer",
+      "method": "POST",
+      "path": "/v1/sessions/:id/bridge/:reqId",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "回答 sudo bridge 请求（三选一）：`{confirmed:boolean}`（仅 confirm）| `{password:string}`（仅 password，1..1024 字）| `{cancelled:true}`；成功 `{ok:true}` 不回显密码。未知/过期/已答 `409 unknown_bridge_request`；形态/kind 不匹配 `400 invalid_bridge_answer`；password 答案不满足 TLS 或本机直连（`isLocalRequest`）且未显式开逃生阀 `PI_HUB_ALLOW_PLAINTEXT_SUDO_PASSWORD=1` → `403 insecure_bridge_transport` 且 fail-closed（不写回 pi）",
+      "request": {
+        "fields": [
+          {
+            "name": "confirmed",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "password",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "cancelled",
+            "type": "boolean",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "session-queue-clear",
@@ -3352,6 +3408,14 @@
               {
                 "name": "inactive",
                 "type": "boolean"
+              },
+              {
+                "name": "waiting",
+                "type": "boolean"
+              },
+              {
+                "name": "expectWakeCount",
+                "type": "number"
               }
             ]
           }
@@ -3420,6 +3484,14 @@
         {
           "name": "inactive",
           "type": "boolean"
+        },
+        {
+          "name": "waiting",
+          "type": "boolean"
+        },
+        {
+          "name": "expectWakeCount",
+          "type": "number"
         },
         {
           "name": "reason",
@@ -4282,6 +4354,72 @@
           "name": "text",
           "type": "string",
           "nullable": true
+        }
+      ]
+    },
+    {
+      "id": "bridge_request",
+      "type": "bridge_request",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "sudo bridge 请求（confirm/password）：客户端据此显示确认/掩码密码对话框，用 `POST /v1/sessions/:id/bridge/:reqId` 回答。**绝不含密码/秘密**；进环形缓冲可回放",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "reqId",
+          "type": "string"
+        },
+        {
+          "name": "kind",
+          "type": "string"
+        },
+        {
+          "name": "command",
+          "type": "string"
+        },
+        {
+          "name": "reason",
+          "type": "string"
+        },
+        {
+          "name": "timeout",
+          "type": "integer",
+          "nullable": true
+        },
+        {
+          "name": "toolCallId",
+          "type": "string",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "id": "bridge_resolved",
+      "type": "bridge_resolved",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "sudo bridge 请求已结算（多端 dismiss / 重连一致）：`outcome` ∈ confirmed/declined/password_provided/cancelled/timeout/peer_closed/error；无秘密",
+      "fields": [
+        {
+          "name": "type",
+          "type": "string"
+        },
+        {
+          "name": "reqId",
+          "type": "string"
+        },
+        {
+          "name": "outcome",
+          "type": "string"
         }
       ]
     },
@@ -5194,6 +5332,24 @@
       "http": 403,
       "status": "stable",
       "summary": "运维写操作需要 operator 授权（主令牌/设备令牌，或已完成配对式一次授权的 web 客户端）；未授权 cookie 保持只读（Q1/Q7，session-ops-panel-r1）"
+    },
+    {
+      "code": "unknown_bridge_request",
+      "http": 409,
+      "status": "stable",
+      "summary": "sudo bridge 请求未知、已过期或已答复（首个答案胜出；重复答同样 409）"
+    },
+    {
+      "code": "invalid_bridge_answer",
+      "http": 400,
+      "status": "stable",
+      "summary": "sudo bridge 回答必须是 `{confirmed:boolean}` / `{password:string(1..1024)}` / `{cancelled:true}` 之一且与请求 kind 匹配"
+    },
+    {
+      "code": "insecure_bridge_transport",
+      "http": 403,
+      "status": "stable",
+      "summary": "sudo 密码答案不满足安全传输门（要求 TLS 或本机直连，或显式开通 PI_HUB_ALLOW_PLAINTEXT_SUDO_PASSWORD=1）；fail-closed 不写回 pi"
     }
   ]
 }

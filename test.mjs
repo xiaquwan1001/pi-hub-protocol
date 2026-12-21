@@ -8,7 +8,7 @@
  *   c) 5 类坏样本（重复 id / 非法 auth / 未声明 client / 缺占位参数 / protocolVersion 非整数）
  *      ——都对 `structuredClone(contract)` 改一处再跑 `validate()`，必须红；
  *   d) `protocol/fixtures.test.mjs` 的退出码（夹具对契约覆盖 100% + 帧归属 + 错误码样本）；
- *   e) 字段 schema（dispatch-r14 P-SCHEMA）：真契约结构合法、38 条事件全有 fields、X13 字段面端点
+ *   e) 字段 schema（dispatch-r14 P-SCHEMA）：真契约结构合法、40 条事件全有 fields、X13 字段面端点
  *      有 request/response；坏样本（删 events[].fields / 非法 type / 字段名重复 / 删端点 response）必红。
  *   f) 端点字段 schema 二期（dispatch-r15 P-PROTO）：客户端高频 17 条端点的 request/response 字段面、
  *      新生稳定错误码（只增）；坏样本（删生端点 response / 给文件下载端点编 response）必红。
@@ -159,8 +159,8 @@ ok("坏样本跑完真契约仍绿", validate().ok);
 const schemaProblems = validateContractSchema(contract);
 ok("真契约字段 schema 合法（validateContractSchema）", schemaProblems.length === 0, schemaProblems.slice(0, 5).join("；"));
 ok(
-  "全部 38 条事件都声明了 fields 且含 type:string",
-  events().length === 38 &&
+  "全部 40 条事件都声明了 fields 且含 type:string",
+  events().length === 40 &&
     events().every((e) => Array.isArray(e.fields) && e.fields[0]?.name === "type" && e.fields[0]?.type === "string"),
   `声明 fields 的事件 ${events().filter((e) => Array.isArray(e.fields)).length}/${events().length}`,
 );

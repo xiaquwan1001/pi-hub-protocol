@@ -1,5 +1,5 @@
 {
-  "why": "GET /v1/sessions 成功响应（dispatch-r14 X13 字段面）：一行 live（带 pid/parked/liveness 与嵌套 lineage）+ 一行纯磁盘行（没有 pid/parked/liveness）",
+  "why": "GET /v1/sessions 成功响应（dispatch-r14 X13 字段面）：一行 live（带 pid/parked/liveness/waiting/expectWakeCount 与嵌套 lineage）+ 一行纯磁盘行（没有 pid/parked/liveness）",
   "response": {
     "sessions": [
       {
@@ -16,6 +16,8 @@
         "pid": 12345,
         "parked": false,
         "liveness": "active",
+        "waiting": true,
+        "expectWakeCount": 1,
         "lastStatus": "running",
         "lineage": {
           "parentId": "2c1d0a9e-7f88-4b3c-9d21-3e4f5a6b7c8d",

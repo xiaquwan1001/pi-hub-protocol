@@ -4,7 +4,7 @@ pi-hub 的**契约包**（npm `pi-hub-protocol`，独立仓 [pi-hub-protocol](ht
 `endpoints.json`（端点 / SSE 事件 / 错误码 / 字段 schema 的单一真源）+ 零依赖 Node 消费入口 + 共享夹具 + 生成器。
 `import` 时从同目录读 `endpoints.json`，契约改一处，消费方自动跟到。
 
-当前契约：**82 个端点、38 个 SSE 事件、125 个错误码**，`protocolVersion: 1`（计数随契约变动，**以 `endpoints.json` 为准**）。
+当前契约：**84 个端点、40 个 SSE 事件、129 个错误码**，`protocolVersion: 1`（计数随契约变动，**以 `endpoints.json` 为准**）。
 包里还有 `fixtures/`：契约里每条事件 / 每个错误码 / 每个声明了字段面的端点的**共享负载样本**，
 三端单测直接喂它，不用各自编假帧。
 
@@ -28,7 +28,7 @@ endpointsByClient("android");                      // android 面声明会调的
 const { ok, fail } = validate();                   // 契约自检，不抛
 ```
 
-- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.11.0`），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
+- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.13.0`），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
 - 也要原始 JSON：`import contractJson from "pi-hub-protocol/contract.json" with { type: "json" }`。
 - 参数值会做 `encodeURIComponent`；占位符缺参 / 多余参数 / 未知 id 都是 `RangeError` 且消息带名字。
 - `contract` 深冻结；`ENDPOINTS_BY_ID` 是冻结 `Map`；契约文件缺失或非法 JSON 时加载即抛（消息带绝对路径）。
@@ -47,9 +47,9 @@ const { ok, fail } = validate();                   // 契约自检，不抛
 
 ## 字段 schema（dispatch-r14 P-SCHEMA / dispatch-r15 P-PROTO）
 
-契约除了名字还声明字段形状：`endpoints.json` 的 `events[].fields`（38 条事件全部声明，`data` 负载字段表，
-必须含 `type:string`）与 `endpoints[].request|response.fields`（21 条端点：X13 只增字段面 4 条 +
-客户端高频端点二期 17 条 —— `health`/`settings-get`/`settings-set`/`models`/`commands`/`subagents`/
+契约除了名字还声明字段形状：`endpoints.json` 的 `events[].fields`（40 条事件全部声明，`data` 负载字段表，
+必须含 `type:string`）与 `endpoints[].request|response.fields`（22 条端点：X13 只增字段面 4 条 +
+客户端高频端点二期 17 条 + sudo-bridge-r1 的 `session-bridge-answer` —— `health`/`settings-get`/`settings-set`/`models`/`commands`/`subagents`/
 `subagent-steer`/`session-detail`/`session-history`/`session-entries`/`session-prompt`/`session-abort`/
 `session-name`/`session-model`/`session-compact`/`files`/`workspace`）。
 
