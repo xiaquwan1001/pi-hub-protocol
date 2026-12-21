@@ -28,7 +28,7 @@ endpointsByClient("android");                      // android 面声明会调的
 const { ok, fail } = validate();                   // 契约自检，不抛
 ```
 
-- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.13.0`），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
+- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.14.0`，以服务端 `package.json` 为准），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
 - 也要原始 JSON：`import contractJson from "pi-hub-protocol/contract.json" with { type: "json" }`。
 - 参数值会做 `encodeURIComponent`；占位符缺参 / 多余参数 / 未知 id 都是 `RangeError` 且消息带名字。
 - `contract` 深冻结；`ENDPOINTS_BY_ID` 是冻结 `Map`；契约文件缺失或非法 JSON 时加载即抛（消息带绝对路径）。
@@ -47,11 +47,9 @@ const { ok, fail } = validate();                   // 契约自检，不抛
 
 ## 字段 schema（dispatch-r14 P-SCHEMA / dispatch-r15 P-PROTO）
 
-契约除了名字还声明字段形状：`endpoints.json` 的 `events[].fields`（40 条事件全部声明，`data` 负载字段表，
-必须含 `type:string`）与 `endpoints[].request|response.fields`（22 条端点：X13 只增字段面 4 条 +
-客户端高频端点二期 17 条 + sudo-bridge-r1 的 `session-bridge-answer` —— `health`/`settings-get`/`settings-set`/`models`/`commands`/`subagents`/
-`subagent-steer`/`session-detail`/`session-history`/`session-entries`/`session-prompt`/`session-abort`/
-`session-name`/`session-model`/`session-compact`/`files`/`workspace`）。
+契约除了名字还声明字段形状：`endpoints.json` 的 `events[].fields`（当前 40 条事件全部声明，`data` 负载字段表，必须含 `type:string`）
+与 `endpoints[].request|response.fields`（当前 22 条端点：`health` / `settings-*` / `models` / `commands` / `subagents` / `subagent-steer` /
+`session-*` / `files` / `workspace` / `workspaces*` / `session-bridge-answer` 等；计数与名单以 `endpoints.json` 为准）。
 
 - 方向语义：`response.fields` = 成功响应的 JSON body 顶层字段面（非 JSON 响应不声明 —— `files` 的响应是二进制流，
   所以它只有 `request`）；`request.fields` = 请求入参（POST = JSON body；GET/HEAD = 查询参数，线上均为 `string`）。
