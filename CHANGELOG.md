@@ -5,6 +5,14 @@
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
 > 发版顺序：**先改 version，再打同名 tag**；npm 发布人工走 `npm-pub publish`。
 
+## v1.14.0 — 2026-12-21（附件跨端可见：`attachments` additive 字段，protocolVersion 仍 1）
+
+> 计划与验收：套件根 `.pi/plans/attachment-cross-client-visibility-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（84 端点 / 40 事件 / 129 错误码）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.14.0。
+
+- **`session-history` 响应 `messages[]` 只增可选 `attachments`**：`[{type:"image"|"doc", name:string, path:string, mimeType?:string}]`；`path` 为 `UPLOAD_DIR` 下绝对路径（经既有 `/v1/files?path=` 取），正文 `text` 不变；夹具 `fixtures/endpoints/session-history.json` 同步 image+doc 样例。
+- **SSE `user_message` 只增可选 `attachments`**：同形数组（仅非空时携带）；夹具 `fixtures/sse/user_message.json` 同步 image 样例。
+- **旧客户端兼容**：两字段均 `required:false`，旧 web/android 忽略未知键；`attach` 模式文档 `[附件] path` 尾注通道继续兼容。
+
 ## v1.13.0 — 2026-12-19（sudo-bridge-r1 Lane2：sudo bridge 转发事件/端点 + 3 错误码，protocolVersion 仍 1）
 
 > 计划与验收：套件根 `.pi/plans/sudo-bridge-r1/`（Lane 2：协议 additive + 服务端转发/端点/传输门）。全部 additive，`protocolVersion` 仍 **1**；契约计数 **84 端点 / 40 事件 / 129 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.13.0。
