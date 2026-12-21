@@ -4,6 +4,14 @@
   "data": {
     "type": "user_message",
     "text": "把协议抽成契约",
-    "ts": "2026-12-12T10:00:00.000Z"
+    "ts": "2026-12-12T10:00:00.000Z",
+    "attachments": [
+      {
+        "type": "image",
+        "name": "att-0123456789abcdef.jpg",
+        "path": "/home/xuqianhui/.cache/pi-hub/uploads/att-0123456789abcdef.jpg",
+        "mimeType": "image/jpeg"
+      }
+    ]
   }
 }

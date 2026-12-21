@@ -32,7 +32,20 @@
         "model": null,
         "provider": null,
         "durationMs": null,
-        "stopReason": null
+        "stopReason": null,
+        "attachments": [
+          {
+            "type": "image",
+            "name": "att-1a2b3c4d5e6f7a8b.png",
+            "path": "/home/xuqianhui/.cache/pi-hub/uploads/att-1a2b3c4d5e6f7a8b.png",
+            "mimeType": "image/png"
+          },
+          {
+            "type": "doc",
+            "name": "spec.pdf",
+            "path": "/home/xuqianhui/.cache/pi-hub/uploads/spec.pdf"
+          }
+        ]
       },
       {
         "entryId": "a2",

@@ -1942,6 +1942,33 @@
                   }
                 },
                 {
+                  "name": "attachments",
+                  "type": "array",
+                  "required": false,
+                  "items": {
+                    "type": "object",
+                    "fields": [
+                      {
+                        "name": "type",
+                        "type": "string"
+                      },
+                      {
+                        "name": "name",
+                        "type": "string"
+                      },
+                      {
+                        "name": "path",
+                        "type": "string"
+                      },
+                      {
+                        "name": "mimeType",
+                        "type": "string",
+                        "required": false
+                      }
+                    ]
+                  }
+                },
+                {
                   "name": "turnIndex",
                   "type": "integer"
                 },
@@ -4569,6 +4596,33 @@
           "name": "source",
           "type": "string",
           "required": false
+        },
+        {
+          "name": "attachments",
+          "type": "array",
+          "required": false,
+          "items": {
+            "type": "object",
+            "fields": [
+              {
+                "name": "type",
+                "type": "string"
+              },
+              {
+                "name": "name",
+                "type": "string"
+              },
+              {
+                "name": "path",
+                "type": "string"
+              },
+              {
+                "name": "mimeType",
+                "type": "string",
+                "required": false
+              }
+            ]
+          }
         }
       ]
     }
