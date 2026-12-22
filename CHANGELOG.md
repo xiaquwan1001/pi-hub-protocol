@@ -1,5 +1,13 @@
 # 变更记录（pi-hub-protocol）
 
+## v1.16.0 — 2026-12-22（原生 pi 模型/网关配置端点 + 错误码；protocolVersion 仍 1）
+
+> 计划与验收：套件根 `.pi/plans/client-pi-config-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **90 端点 / 40 事件 / 140 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.16.0。
+
+- **2 个新端点**：`GET /v1/pi/model-config`（脱敏模型/网关摘要）、`PUT /v1/pi/model-config/gateway`（写回网关 URL/key；留空保持、clearKey 显式清、rev 乐观锁）；`endpoints.json` 契约声明。
+- **新错误码（+6）**：`pi_config_conflict`、`pi_config_corrupt`、`pi_config_invalid`、`pi_config_read_failed`、`pi_config_write_failed`、`pi_provider_not_found` + 六份 `fixtures/errors/*.json`。
+
+
 ## v1.15.0 — 2026-12-22（boot-GUI 窄端点 + 终止错误字段 + user_message entryId；protocolVersion 仍 1）
 
 > 计划与验收：套件根 `.pi/plans/user-todo-20261222/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **88 端点 / 40 事件 / 134 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.15.0。

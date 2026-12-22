@@ -4,7 +4,7 @@ pi-hub 的**契约包**（npm `pi-hub-protocol`，独立仓 [pi-hub-protocol](ht
 `endpoints.json`（端点 / SSE 事件 / 错误码 / 字段 schema 的单一真源）+ 零依赖 Node 消费入口 + 共享夹具 + 生成器。
 `import` 时从同目录读 `endpoints.json`，契约改一处，消费方自动跟到。
 
-当前契约：**88 个端点、40 个 SSE 事件、134 个错误码**，`protocolVersion: 1`（计数随契约变动，**以 `endpoints.json` 为准**）。
+当前契约：**90 个端点、40 个 SSE 事件、140 个错误码**，`protocolVersion: 1`（计数随契约变动，**以 `endpoints.json` 为准**）。
 包里还有 `fixtures/`：契约里每条事件 / 每个错误码 / 每个声明了字段面的端点的**共享负载样本**，
 三端单测直接喂它，不用各自编假帧。
 
@@ -28,7 +28,7 @@ endpointsByClient("android");                      // android 面声明会调的
 const { ok, fail } = validate();                   // 契约自检，不抛
 ```
 
-- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.15.0`，以服务端 `package.json` 为准），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
+- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.16.0`，以服务端 `package.json` 为准），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
 - 也要原始 JSON：`import contractJson from "pi-hub-protocol/contract.json" with { type: "json" }`。
 - 参数值会做 `encodeURIComponent`；占位符缺参 / 多余参数 / 未知 id 都是 `RangeError` 且消息带名字。
 - `contract` 深冻结；`ENDPOINTS_BY_ID` 是冻结 `Map`；契约文件缺失或非法 JSON 时加载即抛（消息带绝对路径）。
