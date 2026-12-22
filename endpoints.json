@@ -714,6 +714,42 @@
       "summary": "主机插件只读清单（不安装、不 spawn）"
     },
     {
+      "id": "plugins-search",
+      "method": "GET",
+      "path": "/v1/plugins/search",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "主机侧可安装插件候选搜索（只查不装）：入参 query `?q=<query>`（trim 后 1..200 字，禁控制字符/换行、禁以 `-` 开头）；operator 门（requireOperator，与 pi-model-config-gateway-put 同口径；未授权 cookie → 403 operator_required）；出参 `{query, results:[{source,name,kind,version,description}]}`（kind ∈ \"npm\"|\"github\"，最多 10 条，npm 结果 source=`npm:<name>`，GitHub 结果 source=`git:github.com/<owner>/<repo>`，version 可为 null）；结果仅候选，安装必须走确认后的 `POST /v1/plugins/install`；npm view / npm search 与 GitHub `git ls-remote --heads` 全部固定 argv 无 shell；错误：`400 invalid_plugin_query`、`502 plugin_search_failed`、`403 operator_required`"
+    },
+    {
+      "id": "plugins-install",
+      "method": "POST",
+      "path": "/v1/plugins/install",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "安装 pi 插件/扩展：body `{source}`，仅允许 `npm:<pkg>[@ver]` 或 GitHub 源（`git:github.com/owner/repo[@ref]`、`https://github.com/owner/repo`；`github:owner/repo` 规范化为 `git:github.com/owner/repo`）；operator 门（未授权 cookie → 403 operator_required；cookie 写需 x-pi-csrf）+ 主机串行（并发 → 409 plugin_operation_busy）；执行 `pi install <source>`（固定 argv、非交互、PI_CODING_AGENT_DIR=AGENT_DIR、硬超时）；出参 `{ok:true, source, action:\"installed\"|\"already-installed\", outputTail, plugins}`（plugins = `GET /v1/plugins` 全量快照，已配置同 source 直接 already-installed）；错误：`400 invalid_plugin_source`、`409 plugin_operation_busy`、`500 plugin_install_failed`、`403 operator_required`"
+    },
+    {
+      "id": "plugins-remove",
+      "method": "POST",
+      "path": "/v1/plugins/remove",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "卸载已配置的 pi 插件/扩展：body `{source}`，源规则同 `POST /v1/plugins/install` 且必须是当前 settings.json packages 已配置项（兼容 string 与 `{source}` 形态）；operator 门（未授权 cookie → 403 operator_required；cookie 写需 x-pi-csrf）+ 主机串行（并发 → 409 plugin_operation_busy）；执行 `pi remove <source>`（固定 argv、非交互、PI_CODING_AGENT_DIR=AGENT_DIR、硬超时）；出参 `{ok:true, source, action:\"removed\", outputTail, plugins}`（plugins = `GET /v1/plugins` 全量快照）；错误：`400 invalid_plugin_source`、`404 plugin_not_installed`、`409 plugin_operation_busy`、`500 plugin_remove_failed`、`403 operator_required`"
+    },
+    {
       "id": "sessions-list",
       "method": "GET",
       "path": "/v1/sessions",
@@ -5556,6 +5592,48 @@
       "http": 500,
       "status": "stable",
       "summary": "写原生 pi 配置文件失败（创建目录/备份/临时文件/rename 失败）"
+    },
+    {
+      "code": "invalid_plugin_query",
+      "http": 400,
+      "status": "stable",
+      "summary": "插件搜索 query 不合法（缺 `q` / trim 后为空 / 超 200 字 / 含控制字符或换行 / 以 `-` 开头）"
+    },
+    {
+      "code": "invalid_plugin_source",
+      "http": 400,
+      "status": "stable",
+      "summary": "插件源不合法（只允许 `npm:<pkg>[@ver]` 或 GitHub 源 `git:github.com/owner/repo[@ref]` / `https://github.com/owner/repo`；本地路径、空白/控制字符、其它域名、以 `-` 开头一律拒）"
+    },
+    {
+      "code": "plugin_not_installed",
+      "http": 404,
+      "status": "stable",
+      "summary": "`POST /v1/plugins/remove` 的源不在当前 settings.json packages 已配置项里（未安装/不归 hub 管）"
+    },
+    {
+      "code": "plugin_operation_busy",
+      "http": 409,
+      "status": "stable",
+      "summary": "已有插件安装/卸载操作在主机串行执行中（并发请求拒绝，稍后重试）"
+    },
+    {
+      "code": "plugin_search_failed",
+      "http": 502,
+      "status": "stable",
+      "summary": "插件搜索探测失败：npm view 与 npm search 均失败，或 GitHub `git ls-remote` 失败/超时/输出不可解析"
+    },
+    {
+      "code": "plugin_install_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "`pi install <source>` 失败（非零退出/超时/spawn 失败；错误信息截断进 message）"
+    },
+    {
+      "code": "plugin_remove_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "`pi remove <source>` 失败（非零退出/超时/spawn 失败；错误信息截断进 message）"
     }
   ]
 }
