@@ -1053,6 +1053,30 @@
       "summary": "写已知工作区的 <cwd>/.pi/boot/INBOX.md（{content:string}，≤256 KiB；同目录 tmp+rename 原子写；旧文件留 .bak-<YYYYMMDD-HHmmss>；保存刷新 mtime 重新激活一次性指令）；pointers 只读（带 pointers/pointersContent 等未知字段 → 400 invalid_boot_content）；空白内容也允许但会被消费且不注入；operator 门 + cookie 写需 x-pi-csrf"
     },
     {
+      "id": "pi-model-config-get",
+      "method": "GET",
+      "path": "/v1/pi/model-config",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "读取原生 pi 模型/网关配置脱敏摘要（<AGENT_DIR>/models.json + auth.json + settings.json 现算）：回 {ok,rev,defaults:{provider,model},providers:[{id,name,kind:'builtin'|'custom',baseUrl,api,modelsCount,key:{configured,source:'auth'|'models'|'env'|'none'},auth:{kind:'api_key'|'oauth'|'none',ready},writable}],warnings}；operator 门（未授权 cookie → 403 operator_required）；永不返回 key/token 明文、掩码尾号或 auth.json 原文；坏 JSON 不伪造正常态"
+    },
+    {
+      "id": "pi-model-config-gateway-put",
+      "method": "PUT",
+      "path": "/v1/pi/model-config/gateway",
+      "auth": "device",
+      "clients": [
+        "web",
+        "android"
+      ],
+      "status": "stable",
+      "summary": "写原生 pi 网关配置：body {rev,provider,baseUrl,apiKey?,clearKey?,api?,models?}；apiKey 省略=保持原 key、clearKey:true=显式清除（二者互斥，空串不隐式清）；写 <AGENT_DIR>/models.json（只改目标 provider 的 baseUrl/api/models，保留未知键）与 auth.json（api_key 凭据，0600），同目录 tmp+rename 原子写 + 覆盖前 .bak-<YYYYMMDD-HHmmss>；坏 JSON 不覆盖（409 pi_config_corrupt）、rev 不匹配 409 pi_config_conflict；baseUrl 仅 http/https 且禁 user:pass@，provider id 匹配 [A-Za-z0-9._-]{1,64}；operator 门 + cookie 写需 x-pi-csrf；回同 GET 脱敏摘要 + changed:{provider,baseUrl,keyAction:'kept'|'set'|'cleared'} + 新 rev"
+    },
+    {
       "id": "usage",
       "method": "GET",
       "path": "/v1/usage",
@@ -5496,6 +5520,42 @@
       "http": null,
       "status": "stable",
       "summary": "开机名单校验器不可用（plugin `taskboard boot --validate --json` 找不到/旧版无 --validate/超时/非 JSON/形状不合约）；只作 `validation.error.code`（HTTP 200 由 `validation.available:false, ok:null` 承载），绝不伪造 ok:true"
+    },
+    {
+      "code": "pi_config_invalid",
+      "http": 400,
+      "status": "stable",
+      "summary": "pi 网关配置入参不合法（provider id 不匹配 `[A-Za-z0-9._-]{1,64}` / baseUrl 非 http(s) 或含 userinfo / apiKey 与 clearKey 互斥 / apiKey 空串 / models 形状不对）"
+    },
+    {
+      "code": "pi_provider_not_found",
+      "http": 404,
+      "status": "stable",
+      "summary": "目标 provider 不在原生 models.json/auth.json/settings 默认值中且不属于 `custom.*`（未知 built-in/非 custom → 404）；未知 `custom.*` 缺 api 或 models 走 400 pi_config_invalid"
+    },
+    {
+      "code": "pi_config_conflict",
+      "http": 409,
+      "status": "stable",
+      "summary": "`rev` 与当前 models.json/auth.json 摘要不一致（乐观锁冲突，需重新 GET 摘要再保存）"
+    },
+    {
+      "code": "pi_config_corrupt",
+      "http": 409,
+      "status": "stable",
+      "summary": "原生 pi 配置文件（models.json/auth.json/settings.json）不是合法 JSON 或顶层非对象；不覆盖坏文件，需人工处理"
+    },
+    {
+      "code": "pi_config_read_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "读取原生 pi 模型/网关配置失败（非 ENOENT 的读盘错误，如 EACCES；不伪造正常态）"
+    },
+    {
+      "code": "pi_config_write_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "写原生 pi 配置文件失败（创建目录/备份/临时文件/rename 失败）"
     }
   ]
 }
