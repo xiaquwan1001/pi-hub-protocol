@@ -1,5 +1,15 @@
 # 变更记录（pi-hub-protocol）
 
+## v1.15.0 — 2026-12-22（boot-GUI 窄端点 + 终止错误字段 + user_message entryId；protocolVersion 仍 1）
+
+> 计划与验收：套件根 `.pi/plans/user-todo-20261222/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **88 端点 / 40 事件 / 134 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.15.0。
+
+- **boot-GUI 4 端点**：新增 `GET/PUT /v1/ops/boot-list`、`GET/PUT /v1/workspaces/boot-inbox`（operator/CSRF 与窄路径边界；validateOnly 临时试算）；`endpoints.json` 契约声明。
+- **新错误码（+5）**：`boot_read_failed`、`boot_validator_unavailable`、`boot_write_failed`、`invalid_boot_content`、`workspace_not_found` + 五份 `fixtures/errors/*.json`。
+- **SSE `assistant_message` 只增可选 `errorMessage`**（nullable；空正文异常终止/错误收尾展示；夹具同步）。
+- **SSE `user_message` 只增可选 `entryId`**（已发未响应（流式中）即可编辑/回退；夹具同步）；`session-history` 尾条 user 同字段。
+
+
 > 一个 tag = 一个可安装版本；`v*` tag 触发 CI `npm pack` 并挂到 GitHub Release
 > （资产名 `pi-hub-protocol-<version>.tgz`）。`package.json` 的 `version` 是唯一真源；
 > `protocolVersion` 是线缆形状代际（契约目前仍是 1），与包版本号是两件事。
