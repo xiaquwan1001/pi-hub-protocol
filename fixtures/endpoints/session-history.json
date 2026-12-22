@@ -33,6 +33,7 @@
         "provider": null,
         "durationMs": null,
         "stopReason": null,
+        "errorMessage": null,
         "attachments": [
           {
             "type": "image",
@@ -101,7 +102,8 @@
         "model": "ustc-dsf",
         "provider": "custom.ustc-pool",
         "durationMs": 1200,
-        "stopReason": "end_turn"
+        "stopReason": "end_turn",
+        "errorMessage": null
       }
     ],
     "hasMore": true,

@@ -1009,6 +1009,50 @@
       }
     },
     {
+      "id": "ops-boot-list-get",
+      "method": "GET",
+      "path": "/v1/ops/boot-list",
+      "auth": "device",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "读取 CONFIG_DIR 固定三文件（boot-list.txt / boot-aliases.tsv 可写展示、boot-sessions.json 只读）+ plugin `taskboard boot --validate --json` 校验结果；operator 门（未授权/远端带有代理头 cookie → 403 operator_required）；校验器不可用（找不到/旧版无 --validate/超时/非 JSON/形状不合约）时 validation.available:false 且 ok:null、error.code=boot_validator_unavailable，绝不伪造 ok:true"
+    },
+    {
+      "id": "ops-boot-list-put",
+      "method": "PUT",
+      "path": "/v1/ops/boot-list",
+      "auth": "device",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "写 boot-list.txt / boot-aliases.tsv（各 ≤64 KiB；同目录 tmp+rename 原子写；覆盖前留 .bak-<YYYYMMDD-HHmmss>，0600）；validateOnly:true 只在临时目录试算不写真实文件（缺的字段复制当前真实内容）；校验 errors 不阻止保存；校验器不可用诚实降级；operator 门 + cookie 写需 x-pi-csrf；写盘/读盘失败 500 boot_write_failed/boot_read_failed；形状/大小 400 invalid_boot_content / 413 body_too_large"
+    },
+    {
+      "id": "workspaces-boot-inbox-get",
+      "method": "GET",
+      "path": "/v1/workspaces/boot-inbox",
+      "auth": "device",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "读取已知工作区的 <cwd>/.pi/boot/INBOX.md（可写展示）与 pointers（只读）；返回 mtime/mtimeMs/state（pending|stale|consumed|none|unknown）/stale/ageMs/willInject 与 boot-consumed 归档计数（口径诚实：只报归档存在/数量/最新时间，不声称一定已注入）；cwd 必须是已知工作区（磁盘会话行 ∪ live registry ∪ boot-sessions.json sessions[].cwd），否则 404 workspace_not_found；.pi/.pi/boot/文件符号链接与越界 403 path_not_allowed；operator 门"
+    },
+    {
+      "id": "workspaces-boot-inbox-put",
+      "method": "PUT",
+      "path": "/v1/workspaces/boot-inbox",
+      "auth": "device",
+      "clients": [
+        "web"
+      ],
+      "status": "stable",
+      "summary": "写已知工作区的 <cwd>/.pi/boot/INBOX.md（{content:string}，≤256 KiB；同目录 tmp+rename 原子写；旧文件留 .bak-<YYYYMMDD-HHmmss>；保存刷新 mtime 重新激活一次性指令）；pointers 只读（带 pointers/pointersContent 等未知字段 → 400 invalid_boot_content）；空白内容也允许但会被消费且不注入；operator 门 + cookie 写需 x-pi-csrf"
+    },
+    {
       "id": "usage",
       "method": "GET",
       "path": "/v1/usage",
@@ -2005,6 +2049,12 @@
                   "name": "stopReason",
                   "type": "string",
                   "nullable": true
+                },
+                {
+                  "name": "errorMessage",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
                 }
               ]
             }
@@ -2713,6 +2763,12 @@
         },
         {
           "name": "stopReason",
+          "type": "string",
+          "required": false,
+          "nullable": true
+        },
+        {
+          "name": "errorMessage",
           "type": "string",
           "required": false,
           "nullable": true
@@ -4623,6 +4679,12 @@
               }
             ]
           }
+        },
+        {
+          "name": "entryId",
+          "type": "string",
+          "nullable": true,
+          "required": false
         }
       ]
     }
@@ -5404,6 +5466,36 @@
       "http": 403,
       "status": "stable",
       "summary": "sudo 密码答案不满足安全传输门（要求 TLS 或本机直连，或显式开通 PI_HUB_ALLOW_PLAINTEXT_SUDO_PASSWORD=1）；fail-closed 不写回 pi"
+    },
+    {
+      "code": "invalid_boot_content",
+      "http": 400,
+      "status": "stable",
+      "summary": "开机名单 / INBOX 写入字段不合法（缺内容字段、类型不对、含只读/未知字段如 pointers）"
+    },
+    {
+      "code": "workspace_not_found",
+      "http": 404,
+      "status": "stable",
+      "summary": "`/v1/workspaces/boot-inbox` 的 cwd 不存在/非目录/不在已知工作区集合（不读不写）"
+    },
+    {
+      "code": "boot_read_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "开机名单 / 开机指令读盘失败（CONFIG_DIR 或工作区/boot 目录不可读等非 ENOENT 错误）"
+    },
+    {
+      "code": "boot_write_failed",
+      "http": 500,
+      "status": "stable",
+      "summary": "开机名单 / INBOX 写盘失败（创建目录/备份/临时文件/rename 失败）"
+    },
+    {
+      "code": "boot_validator_unavailable",
+      "http": null,
+      "status": "stable",
+      "summary": "开机名单校验器不可用（plugin `taskboard boot --validate --json` 找不到/旧版无 --validate/超时/非 JSON/形状不合约）；只作 `validation.error.code`（HTTP 200 由 `validation.available:false, ok:null` 承载），绝不伪造 ok:true"
     }
   ]
 }

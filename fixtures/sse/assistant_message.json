@@ -7,6 +7,7 @@
     "thinking": "先确认 events[] 有没有漏",
     "ts": "2026-12-12T10:00:00.000Z",
     "stopReason": "stop",
+    "errorMessage": null,
     "usage": {
       "input": 1200,
       "output": 340,
