@@ -1,5 +1,12 @@
 # 变更记录（pi-hub-protocol）
 
+## v1.17.0 — 2026-12-23（插件搜索/安装/删除端点 + 错误码；protocolVersion 仍 1）
+
+> 全部 additive，`protocolVersion` 仍 **1**；契约计数 **93 端点 / 40 事件 / 147 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.17.0。
+
+- **3 个插件运维端点**：`GET /v1/plugins/search`（候选搜索）、`POST /v1/plugins/install`（安装）、`POST /v1/plugins/remove`（卸载）；operator 门 + CSRF、主机串行、固定 argv；`endpoints.json` 契约声明。
+- **新错误码（+7）**：`invalid_plugin_query`、`invalid_plugin_source`、`plugin_not_installed`、`plugin_operation_busy`、`plugin_search_failed`、`plugin_install_failed`、`plugin_remove_failed` + 七份 `fixtures/errors/*.json`。
+
 ## v1.16.0 — 2026-12-22（原生 pi 模型/网关配置端点 + 错误码；protocolVersion 仍 1）
 
 > 计划与验收：套件根 `.pi/plans/client-pi-config-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **90 端点 / 40 事件 / 140 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.16.0。
