@@ -1,5 +1,13 @@
 # 变更记录（pi-hub-protocol）
 
+## v1.18.0 — 2026-12-23（子代理归属字段 steerable/ownerSessionId + 409 not_steerable；protocolVersion 仍 1）
+
+> 全部 additive，`protocolVersion` 仍 **1**；契约计数 **93 端点 / 40 事件 / 148 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.18.0。
+
+- **`GET /v1/subagents` 的 `agents[]` 新增可选字段**：`steerable`（boolean，仅当前会话直接拥有的 run 为 true；祖先/交接前旧会话的 run 为 false）与 `ownerSessionId`（string|null，run 的 status.json.sessionId 归属）。
+- **新错误码（+1）**：`not_steerable`（409；`POST /v1/subagents/:runId/steer` 对 `steerable=false` 在转发前拒绝）+ `fixtures/errors/not_steerable.json`。
+- **测试/门**：`fixtures.test.mjs`、`diff` additive、`gen.mjs --check`、`check-compat` 全绿。
+
 ## v1.17.0 — 2026-12-23（插件搜索/安装/删除端点 + 错误码；protocolVersion 仍 1）
 
 > 全部 additive，`protocolVersion` 仍 **1**；契约计数 **93 端点 / 40 事件 / 147 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.17.0。
