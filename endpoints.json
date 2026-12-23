@@ -1293,6 +1293,17 @@
                   "type": "boolean"
                 },
                 {
+                  "name": "steerable",
+                  "type": "boolean",
+                  "required": false
+                },
+                {
+                  "name": "ownerSessionId",
+                  "type": "string",
+                  "nullable": true,
+                  "required": false
+                },
+                {
                   "name": "childSessionId",
                   "type": "string",
                   "nullable": true
@@ -1328,7 +1339,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "子代理插话（通道 A：父 live 会话投 `/subagents-steer <runId>[ --child <id>] <text>`）→ 202 {accepted,runId,channel:\"prompt\"}；六个失败码：404 unknown_run / 400 invalid_session / 400 invalid_text / 409 not_alive / 409 server_no_steer / 409 steer_rejected；只承诺 accepted、不承诺 delivered",
+      "summary": "子代理插话（通道 A：父 live 会话投 `/subagents-steer <runId>[ --child <id>] <text>`）→ 202 {accepted,runId,channel:\"prompt\"}；仅当前会话直接拥有的 run 可 steer（祖先/交接前旧会话的 run 409 not_steerable）；七个失败码：404 unknown_run / 400 invalid_session / 400 invalid_text / 409 not_alive / 409 not_steerable / 409 server_no_steer / 409 steer_rejected；只承诺 accepted、不承诺 delivered",
       "request": {
         "fields": [
           {
@@ -5130,6 +5141,12 @@
       "http": 404,
       "status": "stable",
       "summary": "需要 live 会话但会话不在内存（`ui` 回答）"
+    },
+    {
+      "code": "not_steerable",
+      "http": 409,
+      "status": "stable",
+      "summary": "子代理 run 不属于当前会话直接拥有（祖先/其他会话/跨进程 handoff 不继承 pi-subagents ownership），当前会话不能插话"
     },
     {
       "code": "nothing_to_export",
