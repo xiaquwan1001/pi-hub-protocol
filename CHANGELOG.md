@@ -1,5 +1,16 @@
 # 变更记录（pi-hub-protocol）
 
+## v1.19.0 — 2026-12-23（per-session 扩展模式 `POST /v1/sessions {extensions}` additive；protocolVersion 仍 1）
+
+> 计划与验收：套件根 `.pi/plans/audit-20261223/`（Lane P）。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.19.0。
+
+- **`POST /v1/sessions` 只增可选 body 字段 `extensions: "all" | "none"`**（只影响新 spawn；非法值 `400 invalid_session`，不新增错误码）：
+  - `"none"` = 不加载用户/自动发现扩展（`--no-extensions`），但**仍加载 hub 自带** `hub-tree` 与 `hub-sudo-gate`（`/tree <entryId>` 与 sudo 降级门保持可用；不加载 better-custom-provider/用户扩展）；
+  - `"all"` = 与 env 默认 `all` 同口径；字段缺省时保持进程 `PI_HUB_EXTENSIONS` 旧行为（all/explicit/none 不变）；
+  - 响应只增顶层 `extensions: {requested, mode, hubExtensions, controllable}` 回显实际生效口径：已 live 复用回该会话实际 `mode`，attach（桌面持有、不 spawn）诚实回 `controllable:false` / `mode:null`。
+- **`GET /v1/extensions` / `invalid_session` 摘要同步**：说明进程默认 env 口径与单会话覆盖入口（形状不变）。
+- **客户端同步**：web `protocol.lock.json`/`protocol.generated.js` 与 android `protocol.lock.json`/生成物/夹具快照按 `gen --write` 同步（仅契约 sha/版本头变化，无手写客户端源码改动）。
+
 ## v1.18.0 — 2026-12-23（子代理归属字段 steerable/ownerSessionId + 409 not_steerable；protocolVersion 仍 1）
 
 > 全部 additive，`protocolVersion` 仍 **1**；契约计数 **93 端点 / 40 事件 / 148 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.18.0。

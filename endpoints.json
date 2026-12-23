@@ -699,7 +699,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "显式扩展列表 + 启动参数 + 扩展模式"
+      "summary": "显式扩展列表 + 启动参数 + 扩展模式（进程默认口径 `PI_HUB_EXTENSIONS`：all/explicit/none；单会话可经 `POST /v1/sessions {extensions:\"all\"|\"none\"}` 覆盖，其中 `\"none\"` 仍加载 hub 自带的 hub-tree/hub-sudo-gate）"
     },
     {
       "id": "plugins",
@@ -935,7 +935,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "建/续会话 {cwd,id?,name?,model?,boot?,clientRequestId?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；新会话广播 session_added；clientRequestId=新建会话幂等键：同 auth+key 60s 内重复/并发只建一次并返回同一 session，不带 id 时生效，失败不缓存）"
+      "summary": "建/续会话 {cwd,id?,name?,model?,boot?,clientRequestId?,extensions?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；extensions 只影响新 spawn：严格 `\"all\"`/`\"none\"`，非法值 400 invalid_session；`\"none\"` = `--no-extensions` 但**仍加载 hub 自带** hub-tree/hub-sudo-gate（不加载 better-custom-provider/用户扩展），`\"all\"` = 同 env 默认 all；缺省保持进程 env PI_HUB_EXTENSIONS 旧口径；响应只增顶层 `extensions:{requested,mode,hubExtensions,controllable}` 回显实际生效值：已 live 复用回该会话实际 mode，attach（桌面持有、不 spawn）诚实回 controllable:false/mode:null；新会话广播 session_added；clientRequestId=新建会话幂等键：同 auth+key 60s 内重复/并发只建一次并返回同一 session，不带 id 时生效，失败不缓存）"
     },
     {
       "id": "workspaces",
@@ -5044,7 +5044,7 @@
       "code": "invalid_session",
       "http": 400,
       "status": "stable",
-      "summary": "会话入参/会话有效期不合法"
+      "summary": "会话入参/会话有效期不合法（含 `POST /v1/sessions` 的 `extensions` 非 `\"all\"`/`\"none\"`）"
     },
     {
       "code": "invalid_session_id",
