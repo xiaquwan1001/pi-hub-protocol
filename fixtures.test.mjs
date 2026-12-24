@@ -290,6 +290,57 @@ if (SELFTEST) {
       fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
     });
     expectRed("attach-relay turn_end 带索引字段", badRelayTurnEnd, "attach-relay/events.json turn_end 不得带索引字段");
+    const mutateRelay = (name, mutate) => (dir) => {
+      const file = path.join(dir, `attach-relay/${name}`);
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      mutate(doc);
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    };
+    expectRed(
+      "attach-relay hello-ops 缺 ops 数组/非法类型",
+      run(mutateRelay("hello-ops.json", (doc) => { doc.ops = "rewind"; })),
+      "attach-relay/hello-ops.json hello.ops 必须是非空字符串数组",
+    );
+    expectRed(
+      "attach-relay ready-ops 含空 op",
+      run(mutateRelay("ready-ops.json", (doc) => { doc.ops = [""]; })),
+      "attach-relay/ready-ops.json ready.ops 必须是非空字符串数组",
+    );
+    expectRed(
+      "attach-relay control 非法 op",
+      run(mutateRelay("control.json", (doc) => { doc.op = "fork"; })),
+      "attach-relay/control.json control.op 必须为冻结枚举之一",
+    );
+    expectRed(
+      "attach-relay control 缺 requestId",
+      run(mutateRelay("control.json", (doc) => { delete doc.requestId; })),
+      "attach-relay/control.json control.requestId 必须非空字符串",
+    );
+    expectRed(
+      "attach-relay control_result 成功缺 leafId/text",
+      run(mutateRelay("control_result-ok.json", (doc) => { delete doc.leafId; delete doc.text; })),
+      "attach-relay/control_result-ok.json control_result.leafId 必须字符串或 null",
+    );
+    expectRed(
+      "attach-relay control_result unchanged/pin 非布尔",
+      run(mutateRelay("control_result-unchanged.json", (doc) => { doc.unchanged = "true"; doc.pin = "false"; })),
+      "attach-relay/control_result-unchanged.json control_result.unchanged 必须布尔",
+    );
+    expectRed(
+      "attach-relay control_result 错误码未知（不在冻结码域）",
+      run(mutateRelay("control_result-error.json", (doc) => { doc.frames[0].error.code = "weird"; })),
+      "attach-relay/control_result-error.json control_result.error.code 不在冻结码域",
+    );
+    expectRed(
+      "attach-relay control_result 失败缺 error 对象",
+      run(mutateRelay("control_result-error.json", (doc) => { delete doc.frames[1].error; })),
+      "attach-relay/control_result-error.json control_result.error 必须对象",
+    );
+    expectRed(
+      "attach-relay leaf_changed 坏类型（leafId 数字）",
+      run(mutateRelay("leaf_changed.json", (doc) => { doc.leafId = 9; })),
+      "attach-relay/leaf_changed.json leaf_changed.leafId 必须字符串或 null",
+    );
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -636,10 +687,24 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
   };
   const relayEventTypes = ["assistant_start", "thinking_delta", "text_delta", "thinking_end", "text_end", "tool_start", "tool_end", "turn_end"];
   const relayErrorCodes = ["bad_version", "bad_token", "unknown_session", "relay_busy", "frame_too_large"];
+  const relayOps = ["rewind"];
+  const controlErrorCodes = ["busy", "not_found", "cancelled", "no_host_api", "bad_request"];
+  const validOpsField = (ops) => Array.isArray(ops) && ops.every((op) => typeof op === "string" && op.length > 0);
   const seenErrors = new Set();
   const seenEvents = new Set();
+  const seenControlErrorCodes = new Set();
   let seenHello = 0;
   let seenReady = 0;
+  let seenHelloOps = 0;
+  let seenReadyOps = 0;
+  let seenLegacyHelloNoOps = 0;
+  let seenLegacyReadyNoOps = 0;
+  let seenControl = 0;
+  let seenControlOk = 0;
+  let seenControlUnchanged = 0;
+  let seenControlError = 0;
+  let seenLeafChanged = 0;
+  let seenTruncated = 0;
   for (const name of relayFiles) {
     const { doc, err } = readJson(path.join(relayDir, name));
     const at = `attach-relay/${name}`;
@@ -655,6 +720,7 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
     for (const frame of extracted) {
       frames.push(frame);
       if (frame.v !== 1) problems.push(`${at} v 必须为 1`);
+      if (Buffer.byteLength(JSON.stringify(frame), "utf8") > 65536) problems.push(`${at} 帧超过 64KiB 上限`);
       if (frame.type === "hello") {
         seenHello++;
         if (typeof frame.token !== "string" || !frame.token) problems.push(`${at} hello.token 缺`);
@@ -662,12 +728,62 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
         if (!Number.isInteger(frame.pid) || frame.pid <= 0) problems.push(`${at} hello.pid 必须正整数`);
         if (typeof frame.cwd !== "string") problems.push(`${at} hello.cwd 必须字符串`);
         if (frame.relayVersion !== 1) problems.push(`${at} hello.relayVersion 必须 1`);
+        if ("ops" in frame) {
+          if (!validOpsField(frame.ops)) problems.push(`${at} hello.ops 必须是非空字符串数组`);
+          else if (frame.ops.includes("rewind")) seenHelloOps++;
+        } else seenLegacyHelloNoOps++;
       } else if (frame.type === "ready") {
         seenReady++;
         if (typeof frame.sessionId !== "string" || !frame.sessionId) problems.push(`${at} ready.sessionId 缺`);
         if (!Number.isInteger(frame.epoch) || frame.epoch <= 0) problems.push(`${at} ready.epoch 必须正整数`);
         if (frame.maxFrameBytes !== 65536) problems.push(`${at} ready.maxFrameBytes 必须 65536`);
         if (frame.replayWindow !== 0) problems.push(`${at} ready.replayWindow 必须 0`);
+        if ("ops" in frame) {
+          if (!validOpsField(frame.ops)) problems.push(`${at} ready.ops 必须是非空字符串数组`);
+          else if (frame.ops.includes("rewind")) seenReadyOps++;
+        } else seenLegacyReadyNoOps++;
+      } else if (frame.type === "control") {
+        seenControl++;
+        if (typeof frame.requestId !== "string" || !frame.requestId) problems.push(`${at} control.requestId 必须非空字符串`);
+        if (typeof frame.op !== "string" || !relayOps.includes(frame.op)) {
+          problems.push(`${at} control.op 必须为冻结枚举之一: ${JSON.stringify(frame.op)}`);
+        }
+        if (typeof frame.entryId !== "string" || !frame.entryId) problems.push(`${at} control.entryId 必须非空字符串`);
+      } else if (frame.type === "control_result") {
+        if (typeof frame.requestId !== "string" || !frame.requestId) problems.push(`${at} control_result.requestId 必须非空字符串`);
+        if (typeof frame.op !== "string" || !relayOps.includes(frame.op)) {
+          problems.push(`${at} control_result.op 必须为冻结枚举之一: ${JSON.stringify(frame.op)}`);
+        }
+        if (typeof frame.ok !== "boolean") {
+          problems.push(`${at} control_result.ok 必须布尔`);
+        } else if (frame.ok) {
+          seenControlOk++;
+          if (typeof frame.entryId !== "string" || !frame.entryId) problems.push(`${at} control_result.entryId 必须非空字符串`);
+          if (typeof frame.leafId !== "string" && frame.leafId !== null) problems.push(`${at} control_result.leafId 必须字符串或 null`);
+          if (typeof frame.text !== "string" && frame.text !== null) problems.push(`${at} control_result.text 必须字符串或 null`);
+          if (typeof frame.unchanged !== "boolean") problems.push(`${at} control_result.unchanged 必须布尔`);
+          if (typeof frame.pin !== "boolean") problems.push(`${at} control_result.pin 必须布尔`);
+          if (frame.unchanged === true) {
+            seenControlUnchanged++;
+            if (frame.pin !== false) problems.push(`${at} control_result 幂等早退时 pin 必须 false`);
+          }
+          if (frame.unchanged === false && typeof frame.pin !== "boolean") problems.push(`${at} control_result changed 成功时 pin 必须布尔`);
+          if (typeof frame.text === "string" && frame.text.endsWith("\n…[truncated]")) seenTruncated++;
+        } else {
+          seenControlError++;
+          if (frame.error === null || typeof frame.error !== "object" || Array.isArray(frame.error)) {
+            problems.push(`${at} control_result.error 必须对象`);
+          } else {
+            if (typeof frame.error.code !== "string" || !controlErrorCodes.includes(frame.error.code)) {
+              problems.push(`${at} control_result.error.code 不在冻结码域: ${JSON.stringify(frame.error.code)}`);
+            } else seenControlErrorCodes.add(frame.error.code);
+            if (typeof frame.error.message !== "string") problems.push(`${at} control_result.error.message 必须字符串`);
+          }
+        }
+      } else if (frame.type === "leaf_changed") {
+        seenLeafChanged++;
+        if (typeof frame.entryId !== "string" || !frame.entryId) problems.push(`${at} leaf_changed.entryId 必须非空字符串`);
+        if (typeof frame.leafId !== "string" && frame.leafId !== null) problems.push(`${at} leaf_changed.leafId 必须字符串或 null`);
       } else if (frame.type === "error") {
         if (!relayErrorCodes.includes(frame.code)) problems.push(`${at} error.code 不在冻结码域: ${JSON.stringify(frame.code)}`);
         else seenErrors.add(frame.code);
@@ -720,10 +836,21 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
   }
   if (seenHello < 1) problems.push("attach-relay 缺 hello 帧");
   if (seenReady < 1) problems.push("attach-relay 缺 ready 帧");
+  if (seenLegacyHelloNoOps < 1) problems.push("attach-relay 缺不带 ops 的旧 hello 帧（缺省兼容覆盖）");
+  if (seenLegacyReadyNoOps < 1) problems.push("attach-relay 缺不带 ops 的旧 ready 帧（缺省兼容覆盖）");
+  if (seenHelloOps < 1) problems.push("attach-relay 缺 ops:[\"rewind\"] 的 hello 帧");
+  if (seenReadyOps < 1) problems.push("attach-relay 缺 ops:[\"rewind\"] 的 ready 帧");
   for (const code of relayErrorCodes) if (!seenErrors.has(code)) problems.push(`attach-relay 缺 error 码 ${code}`);
   for (const type of relayEventTypes) if (!seenEvents.has(type)) problems.push(`attach-relay 缺事件类型 ${type}`);
+  if (seenControl < 1) problems.push("attach-relay 缺 control 帧");
+  if (seenControlOk < 1) problems.push("attach-relay 缺 control_result 成功帧");
+  if (seenControlUnchanged < 1) problems.push("attach-relay 缺 control_result unchanged 帧");
+  if (seenControlError < 1) problems.push("attach-relay 缺 control_result 失败帧");
+  for (const code of controlErrorCodes) if (!seenControlErrorCodes.has(code)) problems.push(`attach-relay 缺 control_result.error.code ${code}`);
+  if (seenLeafChanged < 1) problems.push("attach-relay 缺 leaf_changed 帧");
+  if (seenTruncated < 1) problems.push("attach-relay 缺 text 截断（\\n…[truncated]）样例");
   ok(
-    `attach-relay 夹具自检（${relayFiles.length} 文件 / ${frames.length} 帧：hello/ready/${seenErrors.size} 错误码/${seenEvents.size} 事件）`,
+    `attach-relay 夹具自检（${relayFiles.length} 文件 / ${frames.length} 帧：hello/ready(+ops)/${seenErrors.size} 错误码/${seenEvents.size} 事件 + control ${seenControl}/control_result ${seenControlOk + seenControlError}/leaf_changed ${seenLeafChanged}）`,
     problems.length === 0,
     problems.slice(0, 10).join("；"),
   );

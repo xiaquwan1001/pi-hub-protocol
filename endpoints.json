@@ -82,7 +82,9 @@
         "handoff",
         "session-create-idempotency",
         "prompt-idempotency",
-        "error-retry"
+        "error-retry",
+        "attach-relay",
+        "attach-rewind"
       ],
       "compatible": [
         1
@@ -147,7 +149,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "探活 + 版本 + 能力协商（`capabilities`）+ 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）",
+      "summary": "探活 + 版本 + 能力协商（`capabilities`，含 attach-relay/attach-rewind）+ 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）",
       "response": {
         "fields": [
           {
@@ -4756,6 +4758,24 @@
                     "type": "boolean"
                   }
                 ]
+              },
+              {
+                "name": "relay",
+                "type": "object",
+                "required": false,
+                "fields": [
+                  {
+                    "name": "connected",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "ops",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -4925,6 +4945,24 @@
                 "nullable": true
               }
             ]
+          },
+          {
+            "name": "relay",
+            "type": "object",
+            "required": false,
+            "fields": [
+              {
+                "name": "connected",
+                "type": "boolean"
+              },
+              {
+                "name": "ops",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            ]
           }
         ]
       }
@@ -4955,7 +4993,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "会话历史（优先读会话文件；limit/before 翻页、around 取邻域）",
+      "summary": "会话历史（优先读会话文件/活动路径；attach 按 get_entries 的 pin/overlay leaf 回溯；limit/before 翻页、around 取邻域）",
       "request": {
         "fields": [
           {
@@ -5375,7 +5413,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "live 原始条目增量；非 live 读会话文件原始树记录（不 spawn，形状不变）",
+      "summary": "live 原始条目增量；非 live/attach 读会话文件原始树记录（不 spawn，形状不变；attach 叠加 pi-undo-pin/leaf overlay）",
       "request": {
         "fields": [
           {
@@ -5861,7 +5899,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "执行 pi 内置斜杠命令（/model /fork /export …）",
+      "summary": "执行 pi 内置斜杠命令（/model /fork /export …）；attach 会话的 /tree 经 relay control 平面转发 rewind（无 relay/ops 时 409 attached_read_only）",
       "request": {
         "fields": [
           {

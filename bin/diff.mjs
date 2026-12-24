@@ -8,6 +8,8 @@
  *   - 字段 schema（dispatch-r14 P-SCHEMA）：`events[].fields` / `endpoints[].request|response.fields`
  *     按字段路径（数组项记 `[]`）对照；同一路径的 `type/required/nullable` 改了或删掉 = 破坏，新增路径 = 只增。
  *   - `connection`：已发布的叶子值（心跳/静默/环形缓冲/退避/协商）改或删 = 破坏；新增键 = 只增。
+ *     `connection.negotiation.capabilities` 是能力清单（客户端按能力探测、只增不升版本）：新增能力 = 只增，
+ *     删能力 = 破坏（不再声明已发布能力）。
  *   - `protocolVersion`：有破坏 ⇒ **必须**等于 old+1；无破坏 ⇒ 不变或 +1。
  *
  * 用法：
@@ -148,11 +150,26 @@ function flatten(value, prefix = "") {
 }
 const oldConn = flatten(oldContract.connection ?? {}, "connection");
 const newConn = flatten(newContract.connection ?? {}, "connection");
+const isStringArray = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
+const oldCaps = oldContract.connection?.negotiation?.capabilities;
+const newCaps = newContract.connection?.negotiation?.capabilities;
+const capsPair = isStringArray(oldCaps) && isStringArray(newCaps) ? { old: oldCaps, new: newCaps } : null;
+const CAPS_KEY = "connection.negotiation.capabilities";
 for (const [key, value] of oldConn) {
+  if (capsPair && key === CAPS_KEY) continue;
   if (!newConn.has(key)) push("breaking", "connection", `删掉连接层字段 ${key}（原值 ${value}）`);
   else if (newConn.get(key) !== value) push("breaking", "connection", `连接层字段 ${key} 改了：${value} → ${newConn.get(key)}`);
 }
-for (const key of newConn.keys()) if (!oldConn.has(key)) push("additive", "connection", `新增连接层字段 ${key}`);
+for (const key of newConn.keys()) {
+  if (capsPair && key === CAPS_KEY) continue;
+  if (!oldConn.has(key)) push("additive", "connection", `新增连接层字段 ${key}`);
+}
+if (capsPair) {
+  const oldSet = new Set(capsPair.old);
+  const newSet = new Set(capsPair.new);
+  for (const cap of oldSet) if (!newSet.has(cap)) push("breaking", "connection", `删掉能力 ${cap}`);
+  for (const cap of newSet) if (!oldSet.has(cap)) push("additive", "connection", `新增能力 ${cap}`);
+}
 
 // ---------- protocolVersion ----------
 const oldVersion = Number(oldContract.protocolVersion);

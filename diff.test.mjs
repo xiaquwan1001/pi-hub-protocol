@@ -98,6 +98,18 @@ try {
     check("输出指出 connection 字段", /BREAKING connection/.test(res.out), res.out.split("\n")[0]);
   }
 
+  // 7b) 能力清单（connection.negotiation.capabilities）：新增能力 = 只增（不升 protocolVersion）；删能力 = 破坏
+  {
+    const next = clone();
+    next.connection.negotiation.capabilities.push("zz-selftest-capability");
+    const res = run(clone(), next);
+    check("能力清单新增能力 rc=0（只增，不升版本）", res.status === 0 && /additive connection.*新增能力 zz-selftest-capability/.test(res.out), res.out.split("\n")[0]);
+    const dropped = clone();
+    dropped.connection.negotiation.capabilities = dropped.connection.negotiation.capabilities.slice(0, -1);
+    const resDropped = run(clone(), dropped);
+    check("能力清单删能力 rc=1（破坏）", resDropped.status === 1 && /BREAKING connection.*删掉能力/.test(resDropped.out), resDropped.out.split("\n")[0]);
+  }
+
   // 8) 只增变更却把版本跳 2 代 = 红（版本双轨：只增只允许不变或 +1）
   {
     const next = clone();

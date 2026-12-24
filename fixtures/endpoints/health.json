@@ -11,7 +11,9 @@
       "handoff",
       "session-create-idempotency",
       "prompt-idempotency",
-      "error-retry"
+      "error-retry",
+      "attach-relay",
+      "attach-rewind"
     ],
     "version": "0.56.0",
     "installedVersion": "0.56.0",
