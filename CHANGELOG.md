@@ -1,15 +1,17 @@
 # 变更记录（pi-hub-protocol）
 
-## v1.19.0 — 2026-12-23（per-session 扩展模式 `POST /v1/sessions {extensions}` additive；protocolVersion 仍 1）
+## v1.19.0 — 2026-12-24（审计批次 additive：扩展模式/能力协商/端点字段面/共享常量与公共 i18n 真源；protocolVersion 仍 1）
 
-> 计划与验收：套件根 `.pi/plans/audit-20261223/`（Lane P）。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.19.0。
+> 计划与验收：套件根 `.pi/plans/audit-20261223/`、`.pi/plans/client-audit-20261224/`、`.pi/plans/rewind-fidelity-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.19.0。
 
 - **`POST /v1/sessions` 只增可选 body 字段 `extensions: "all" | "none"`**（只影响新 spawn；非法值 `400 invalid_session`，不新增错误码）：
   - `"none"` = 不加载用户/自动发现扩展（`--no-extensions`），但**仍加载 hub 自带** `hub-tree` 与 `hub-sudo-gate`（`/tree <entryId>` 与 sudo 降级门保持可用；不加载 better-custom-provider/用户扩展）；
   - `"all"` = 与 env 默认 `all` 同口径；字段缺省时保持进程 `PI_HUB_EXTENSIONS` 旧行为（all/explicit/none 不变）；
   - 响应只增顶层 `extensions: {requested, mode, hubExtensions, controllable}` 回显实际生效口径：已 live 复用回该会话实际 `mode`，attach（桌面持有、不 spawn）诚实回 `controllable:false` / `mode:null`。
-- **`GET /v1/extensions` / `invalid_session` 摘要同步**：说明进程默认 env 口径与单会话覆盖入口（形状不变）。
-- **客户端同步**：web `protocol.lock.json`/`protocol.generated.js` 与 android `protocol.lock.json`/生成物/夹具快照按 `gen --write` 同步（仅契约 sha/版本头变化，无手写客户端源码改动）。
+- **能力协商与客户端语义契约**：`GET /v1/health` 增 `capabilities`；错误封套 `errorEnvelope` + `Retry-After`；请求幂等键 `clientRequestId`/`clientMessageId`；`CONNECTION` 增 `globalStream`/`last-event-id` 与 `sessionsDigest`。
+- **端点字段面/事件 scope/权限结构化**：补 12 端点字段面、`events.scope`、operator/sessionToken 权限字段；E1 二期端点字段 schema 扩至 55/93 并配共享夹具。
+- **共享常量与 i18n 公共键真源**：`shared` 11 项/12 个数值常量 + `fixtures/i18n/common.{zh-CN,en}.json` 单一真源（183 键，含 rewind-fidelity-r1 新增 11 键与 `rewind.pickerKindCustom` 改绑「自定义条目/Custom entry」）；`bin/check-i18n-common.mjs` 带 6 组阴控，两端键表逐字对齐。
+- **客户端同步**：web `protocol.lock.json`/`protocol.generated.js` 与 android `protocol.lock.json`/生成物/夹具快照按 `gen --write` 同步。
 
 ## v1.18.0 — 2026-12-23（子代理归属字段 steerable/ownerSessionId + 409 not_steerable；protocolVersion 仍 1）
 
