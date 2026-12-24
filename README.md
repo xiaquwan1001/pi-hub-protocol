@@ -75,7 +75,7 @@ const { ok, fail } = validate();                   // 契约自检，不抛
   生成器把它落到 web `SHARED` 与安卓 `ProtocolGenerated.Shared`，两端业务模块只引用生成常量，不再各自写死数字。
   `node bin/gen.mjs --check` 守漂移；`--selftest` 是正/阴控（篡改契约或生成物里的共享常量必红、缺常量 rc=2）。
 - **i18n 公共键目录**：`fixtures/i18n/common.zh-CN.json` / `common.en.json` 收两端同名同值且语义相同的公共键
-  （当前 172 键；`subagent.badge` / `subagent.back` 等 UI 适配差异键留在各端本地）。两端键表必须包含这些键且与真源逐字一致：
+  （当前 183 键；`subagent.badge` / `subagent.back` 等 UI 适配差异键留在各端本地）。两端键表必须包含这些键且与真源逐字一致：
   `node bin/check-i18n-common.mjs --check`（`--selftest` 注入坏样本：改值/缺键必红）；服务端 `scripts/gate.sh --fast` 已接入。
 
 ## 夹具（`fixtures/`）
