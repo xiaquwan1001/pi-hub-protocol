@@ -4,7 +4,11 @@ pi-hub 的**契约包**（npm `pi-hub-protocol`，独立仓 [pi-hub-protocol](ht
 `endpoints.json`（端点 / SSE 事件 / 错误码 / 字段 schema 的单一真源）+ 零依赖 Node 消费入口 + 共享夹具 + 生成器。
 `import` 时从同目录读 `endpoints.json`，契约改一处，消费方自动跟到。
 
-当前契约：**93 个端点、40 个 SSE 事件、147 个错误码**，`protocolVersion: 1`（计数随契约变动，**以 `endpoints.json` 为准**）。
+当前契约（计数随契约变动，**以 `endpoints.json` 为准**；套件容器仓 `tools/readme-counts.mjs --check` 校验）：
+
+<!-- BEGIN generated:protocol-counts -->
+契约计数（以 `endpoints.json` 为准）：**93 个端点、40 个 SSE 事件、148 个错误码**，`protocolVersion = 1`。
+<!-- END generated:protocol-counts -->
 包里还有 `fixtures/`：契约里每条事件 / 每个错误码 / 每个声明了字段面的端点的**共享负载样本**，
 三端单测直接喂它，不用各自编假帧。
 
