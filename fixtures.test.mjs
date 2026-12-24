@@ -251,6 +251,38 @@ if (SELFTEST) {
       }),
     );
     expectRed("session-prompt 样本 request 有未声明键", badClientMessageId, "endpoints/session-prompt.json request.zz_undeclared 契约未声明");
+    // client-audit 04 E1 二期：新增高价值端点样本同样逐字段受校验（多键/类型/nullable/请求键阴控）
+    const badPluginsExtra = run(
+      mutateEndpoint("plugins", (doc) => {
+        doc.response.host.zz_undeclared = true;
+      }),
+    );
+    expectRed("plugins 样本 host 多出未声明键", badPluginsExtra, "endpoints/plugins.json response.host.zz_undeclared 契约未声明");
+    const badMarksType = run(
+      mutateEndpoint("session-marks", (doc) => {
+        doc.response.marks[0].turnIndex = "0";
+      }),
+    );
+    expectRed("session-marks 样本 turnIndex 类型不符（integer→string）", badMarksType, "endpoints/session-marks.json response.marks[0].turnIndex 类型不符");
+    const badBootInboxExists = run(
+      mutateEndpoint("workspaces-boot-inbox-get", (doc) => {
+        doc.response.inbox.exists = "false";
+      }),
+    );
+    expectRed("workspaces-boot-inbox-get 样本 exists 类型不符（boolean→string）", badBootInboxExists, "endpoints/workspaces-boot-inbox-get.json response.inbox.exists 类型不符");
+    const badCommandRequest = run(
+      mutateEndpoint("session-command", (doc) => {
+        doc.request.zz_undeclared = "/x";
+      }),
+    );
+    expectRed("session-command 样本 request 有未声明键", badCommandRequest, "endpoints/session-command.json request.zz_undeclared 契约未声明");
+    const badBootPutNull = run(
+      mutateEndpoint("ops-boot-list-put", (doc) => {
+        doc.response.validation.ok = true; // nullable=true 允许非 null；用错类型才红
+        doc.response.validation.ok = "true";
+      }),
+    );
+    expectRed("ops-boot-list-put 样本 validation.ok 类型不符（boolean→string）", badBootPutNull, "endpoints/ops-boot-list-put.json response.validation.ok 类型不符");
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }

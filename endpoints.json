@@ -594,7 +594,54 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "吊销设备（:id 也可传 name；幂等）"
+      "summary": "吊销设备（:id 也可传 name；幂等）",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "device",
+            "type": "object",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "name",
+                "type": "string"
+              },
+              {
+                "name": "platform",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "createdAt",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "lastSeenAt",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "revoked",
+                "type": "boolean"
+              },
+              {
+                "name": "fingerprintShort",
+                "type": "string"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "settings-get",
@@ -795,7 +842,188 @@
         "android"
       ],
       "status": "stable",
-      "summary": "客户端/网页向导可达性探测"
+      "summary": "客户端/网页向导可达性探测",
+      "response": {
+        "fields": [
+          {
+            "name": "listeningAll",
+            "type": "boolean"
+          },
+          {
+            "name": "listeningLoopbackOnly",
+            "type": "boolean"
+          },
+          {
+            "name": "listen",
+            "type": "object",
+            "fields": [
+              {
+                "name": "host",
+                "type": "string"
+              },
+              {
+                "name": "port",
+                "type": "integer"
+              },
+              {
+                "name": "loopbackOnly",
+                "type": "boolean"
+              },
+              {
+                "name": "wildcard",
+                "type": "boolean"
+              }
+            ]
+          },
+          {
+            "name": "candidates",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "mode",
+                  "type": "string"
+                },
+                {
+                  "name": "label",
+                  "type": "string"
+                },
+                {
+                  "name": "url",
+                  "type": "string"
+                },
+                {
+                  "name": "usable",
+                  "type": "boolean"
+                },
+                {
+                  "name": "hint",
+                  "type": "string"
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "requires",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "action",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "publicEntry",
+                  "type": "boolean",
+                  "required": false
+                }
+              ]
+            }
+          },
+          {
+            "name": "interfaces",
+            "type": "object",
+            "fields": [
+              {
+                "name": "lan",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "tailscale",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "v6",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "v4public",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "all",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "name",
+                      "type": "string"
+                    },
+                    {
+                      "name": "address",
+                      "type": "string"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "publicEntry",
+            "type": "object",
+            "nullable": true,
+            "fields": [
+              {
+                "name": "url",
+                "type": "string"
+              },
+              {
+                "name": "mode",
+                "type": "string"
+              },
+              {
+                "name": "source",
+                "type": "string"
+              },
+              {
+                "name": "funnelOn",
+                "type": "boolean"
+              }
+            ]
+          },
+          {
+            "name": "port",
+            "type": "integer"
+          },
+          {
+            "name": "host",
+            "type": "string"
+          },
+          {
+            "name": "firstRun",
+            "type": "boolean"
+          },
+          {
+            "name": "nextStep",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "id": "update-check",
@@ -810,7 +1038,161 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "最新版本检查（缓存 1 h）"
+      "summary": "最新版本检查（缓存 1 h）",
+      "request": {
+        "fields": [
+          {
+            "name": "android",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "checkedAt",
+            "type": "string"
+          },
+          {
+            "name": "source",
+            "type": "string"
+          },
+          {
+            "name": "error",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "server",
+            "type": "object",
+            "fields": [
+              {
+                "name": "current",
+                "type": "string"
+              },
+              {
+                "name": "latest",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "url",
+                "type": "string"
+              },
+              {
+                "name": "currentNotes",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "version",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "date",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "items",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "newer",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "version",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "date",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "title",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "items",
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "name": "android",
+            "type": "object",
+            "fields": [
+              {
+                "name": "current",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "latest",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "url",
+                "type": "string"
+              },
+              {
+                "name": "notes",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "version",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "date",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "title",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "items",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "models",
@@ -889,7 +1271,49 @@
         "android"
       ],
       "status": "stable",
-      "summary": "显式扩展列表 + 启动参数 + 扩展模式（进程默认口径 `PI_HUB_EXTENSIONS`：all/explicit/none；单会话可经 `POST /v1/sessions {extensions:\"all\"|\"none\"}` 覆盖，其中 `\"none\"` 仍加载 hub 自带的 hub-tree/hub-sudo-gate）"
+      "summary": "显式扩展列表 + 启动参数 + 扩展模式（进程默认口径 `PI_HUB_EXTENSIONS`：all/explicit/none；单会话可经 `POST /v1/sessions {extensions:\"all\"|\"none\"}` 覆盖，其中 `\"none\"` 仍加载 hub 自带的 hub-tree/hub-sudo-gate）",
+      "response": {
+        "fields": [
+          {
+            "name": "extensions",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "path",
+                  "type": "string"
+                },
+                {
+                  "name": "ok",
+                  "type": "boolean"
+                },
+                {
+                  "name": "error",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                }
+              ]
+            }
+          },
+          {
+            "name": "extras",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source",
+            "type": "string"
+          },
+          {
+            "name": "mode",
+            "type": "string"
+          }
+        ]
+      }
     },
     {
       "id": "plugins",
@@ -903,7 +1327,270 @@
         "android"
       ],
       "status": "stable",
-      "summary": "主机插件只读清单（不安装、不 spawn）"
+      "summary": "主机插件只读清单（不安装、不 spawn）",
+      "response": {
+        "fields": [
+          {
+            "name": "host",
+            "type": "object",
+            "fields": [
+              {
+                "name": "agentDir",
+                "type": "string"
+              },
+              {
+                "name": "settingsPackages",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "scope",
+                      "type": "string"
+                    },
+                    {
+                      "name": "exists",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "path",
+                      "type": "string",
+                      "required": false
+                    },
+                    {
+                      "name": "realPath",
+                      "type": "string",
+                      "required": false
+                    },
+                    {
+                      "name": "outsideAgentDir",
+                      "type": "boolean",
+                      "required": false
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "extensions",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "path",
+                      "type": "string"
+                    },
+                    {
+                      "name": "name",
+                      "type": "string"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string"
+                    },
+                    {
+                      "name": "exists",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "ok",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "mtime",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "realPath",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "outsideAgentDir",
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "npmPackages",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "name",
+                      "type": "string"
+                    },
+                    {
+                      "name": "version",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "hasPiManifest",
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "localPackages",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "path",
+                      "type": "string"
+                    },
+                    {
+                      "name": "name",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "counts",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "skills",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "prompts",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "themes",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "mcpServers",
+                    "type": "integer"
+                  }
+                ]
+              },
+              {
+                "name": "errors",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "path",
+                      "type": "string"
+                    },
+                    {
+                      "name": "error",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "truncated",
+                "type": "object",
+                "required": false,
+                "fields": [
+                  {
+                    "name": "settingsPackages",
+                    "type": "boolean",
+                    "required": false
+                  },
+                  {
+                    "name": "extensions",
+                    "type": "boolean",
+                    "required": false
+                  },
+                  {
+                    "name": "npmPackages",
+                    "type": "boolean",
+                    "required": false
+                  },
+                  {
+                    "name": "localPackages",
+                    "type": "boolean",
+                    "required": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "hub",
+            "type": "object",
+            "fields": [
+              {
+                "name": "loaded",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "path",
+                      "type": "string"
+                    },
+                    {
+                      "name": "ok",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "error",
+                      "type": "string",
+                      "required": false,
+                      "nullable": true
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "extras",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "name": "source",
+                "type": "string"
+              }
+            ]
+          },
+          {
+            "name": "clientIntegrationPoints",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "writable",
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "plugins-search",
@@ -917,7 +1604,53 @@
         "android"
       ],
       "status": "stable",
-      "summary": "主机侧可安装插件候选搜索（只查不装）：入参 query `?q=<query>`（trim 后 1..200 字，禁控制字符/换行、禁以 `-` 开头）；operator 门（requireOperator，与 pi-model-config-gateway-put 同口径；未授权 cookie → 403 operator_required）；出参 `{query, results:[{source,name,kind,version,description}]}`（kind ∈ \"npm\"|\"github\"，最多 10 条，npm 结果 source=`npm:<name>`，GitHub 结果 source=`git:github.com/<owner>/<repo>`，version 可为 null）；结果仅候选，安装必须走确认后的 `POST /v1/plugins/install`；npm view / npm search 与 GitHub `git ls-remote --heads` 全部固定 argv 无 shell；错误：`400 invalid_plugin_query`、`502 plugin_search_failed`、`403 operator_required`"
+      "summary": "主机侧可安装插件候选搜索（只查不装）：入参 query `?q=<query>`（trim 后 1..200 字，禁控制字符/换行、禁以 `-` 开头）；operator 门（requireOperator，与 pi-model-config-gateway-put 同口径；未授权 cookie → 403 operator_required）；出参 `{query, results:[{source,name,kind,version,description}]}`（kind ∈ \"npm\"|\"github\"，最多 10 条，npm 结果 source=`npm:<name>`，GitHub 结果 source=`git:github.com/<owner>/<repo>`，version 可为 null）；结果仅候选，安装必须走确认后的 `POST /v1/plugins/install`；npm view / npm search 与 GitHub `git ls-remote --heads` 全部固定 argv 无 shell；错误：`400 invalid_plugin_query`、`502 plugin_search_failed`、`403 operator_required`",
+      "request": {
+        "fields": [
+          {
+            "name": "q",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "query",
+            "type": "string"
+          },
+          {
+            "name": "results",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "description",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "plugins-install",
@@ -931,7 +1664,300 @@
         "android"
       ],
       "status": "stable",
-      "summary": "安装 pi 插件/扩展：body `{source}`，仅允许 `npm:<pkg>[@ver]` 或 GitHub 源（`git:github.com/owner/repo[@ref]`、`https://github.com/owner/repo`；`github:owner/repo` 规范化为 `git:github.com/owner/repo`）；operator 门（未授权 cookie → 403 operator_required；cookie 写需 x-pi-csrf）+ 主机串行（并发 → 409 plugin_operation_busy）；执行 `pi install <source>`（固定 argv、非交互、PI_CODING_AGENT_DIR=AGENT_DIR、硬超时）；出参 `{ok:true, source, action:\"installed\"|\"already-installed\", outputTail, plugins}`（plugins = `GET /v1/plugins` 全量快照，已配置同 source 直接 already-installed）；错误：`400 invalid_plugin_source`、`409 plugin_operation_busy`、`500 plugin_install_failed`、`403 operator_required`"
+      "summary": "安装 pi 插件/扩展：body `{source}`，仅允许 `npm:<pkg>[@ver]` 或 GitHub 源（`git:github.com/owner/repo[@ref]`、`https://github.com/owner/repo`；`github:owner/repo` 规范化为 `git:github.com/owner/repo`）；operator 门（未授权 cookie → 403 operator_required；cookie 写需 x-pi-csrf）+ 主机串行（并发 → 409 plugin_operation_busy）；执行 `pi install <source>`（固定 argv、非交互、PI_CODING_AGENT_DIR=AGENT_DIR、硬超时）；出参 `{ok:true, source, action:\"installed\"|\"already-installed\", outputTail, plugins}`（plugins = `GET /v1/plugins` 全量快照，已配置同 source 直接 already-installed）；错误：`400 invalid_plugin_source`、`409 plugin_operation_busy`、`500 plugin_install_failed`、`403 operator_required`",
+      "request": {
+        "fields": [
+          {
+            "name": "source",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "source",
+            "type": "string"
+          },
+          {
+            "name": "action",
+            "type": "string"
+          },
+          {
+            "name": "outputTail",
+            "type": "string"
+          },
+          {
+            "name": "plugins",
+            "type": "object",
+            "fields": [
+              {
+                "name": "host",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "agentDir",
+                    "type": "string"
+                  },
+                  {
+                    "name": "settingsPackages",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "source",
+                          "type": "string"
+                        },
+                        {
+                          "name": "scope",
+                          "type": "string"
+                        },
+                        {
+                          "name": "exists",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "path",
+                          "type": "string",
+                          "required": false
+                        },
+                        {
+                          "name": "realPath",
+                          "type": "string",
+                          "required": false
+                        },
+                        {
+                          "name": "outsideAgentDir",
+                          "type": "boolean",
+                          "required": false
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "extensions",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "name",
+                          "type": "string"
+                        },
+                        {
+                          "name": "kind",
+                          "type": "string"
+                        },
+                        {
+                          "name": "exists",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "ok",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "mtime",
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "name": "realPath",
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "name": "outsideAgentDir",
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "npmPackages",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "name",
+                          "type": "string"
+                        },
+                        {
+                          "name": "version",
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "name": "hasPiManifest",
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "localPackages",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "name",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "counts",
+                    "type": "object",
+                    "fields": [
+                      {
+                        "name": "skills",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "prompts",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "themes",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "mcpServers",
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "errors",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "error",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "truncated",
+                    "type": "object",
+                    "required": false,
+                    "fields": [
+                      {
+                        "name": "settingsPackages",
+                        "type": "boolean",
+                        "required": false
+                      },
+                      {
+                        "name": "extensions",
+                        "type": "boolean",
+                        "required": false
+                      },
+                      {
+                        "name": "npmPackages",
+                        "type": "boolean",
+                        "required": false
+                      },
+                      {
+                        "name": "localPackages",
+                        "type": "boolean",
+                        "required": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "hub",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "loaded",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "ok",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "error",
+                          "type": "string",
+                          "required": false,
+                          "nullable": true
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "extras",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "source",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "name": "clientIntegrationPoints",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    {
+                      "name": "name",
+                      "type": "string"
+                    },
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "writable",
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "plugins-remove",
@@ -945,7 +1971,300 @@
         "android"
       ],
       "status": "stable",
-      "summary": "卸载已配置的 pi 插件/扩展：body `{source}`，源规则同 `POST /v1/plugins/install` 且必须是当前 settings.json packages 已配置项（兼容 string 与 `{source}` 形态）；operator 门（未授权 cookie → 403 operator_required；cookie 写需 x-pi-csrf）+ 主机串行（并发 → 409 plugin_operation_busy）；执行 `pi remove <source>`（固定 argv、非交互、PI_CODING_AGENT_DIR=AGENT_DIR、硬超时）；出参 `{ok:true, source, action:\"removed\", outputTail, plugins}`（plugins = `GET /v1/plugins` 全量快照）；错误：`400 invalid_plugin_source`、`404 plugin_not_installed`、`409 plugin_operation_busy`、`500 plugin_remove_failed`、`403 operator_required`"
+      "summary": "卸载已配置的 pi 插件/扩展：body `{source}`，源规则同 `POST /v1/plugins/install` 且必须是当前 settings.json packages 已配置项（兼容 string 与 `{source}` 形态）；operator 门（未授权 cookie → 403 operator_required；cookie 写需 x-pi-csrf）+ 主机串行（并发 → 409 plugin_operation_busy）；执行 `pi remove <source>`（固定 argv、非交互、PI_CODING_AGENT_DIR=AGENT_DIR、硬超时）；出参 `{ok:true, source, action:\"removed\", outputTail, plugins}`（plugins = `GET /v1/plugins` 全量快照）；错误：`400 invalid_plugin_source`、`404 plugin_not_installed`、`409 plugin_operation_busy`、`500 plugin_remove_failed`、`403 operator_required`",
+      "request": {
+        "fields": [
+          {
+            "name": "source",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "source",
+            "type": "string"
+          },
+          {
+            "name": "action",
+            "type": "string"
+          },
+          {
+            "name": "outputTail",
+            "type": "string"
+          },
+          {
+            "name": "plugins",
+            "type": "object",
+            "fields": [
+              {
+                "name": "host",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "agentDir",
+                    "type": "string"
+                  },
+                  {
+                    "name": "settingsPackages",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "source",
+                          "type": "string"
+                        },
+                        {
+                          "name": "scope",
+                          "type": "string"
+                        },
+                        {
+                          "name": "exists",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "path",
+                          "type": "string",
+                          "required": false
+                        },
+                        {
+                          "name": "realPath",
+                          "type": "string",
+                          "required": false
+                        },
+                        {
+                          "name": "outsideAgentDir",
+                          "type": "boolean",
+                          "required": false
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "extensions",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "name",
+                          "type": "string"
+                        },
+                        {
+                          "name": "kind",
+                          "type": "string"
+                        },
+                        {
+                          "name": "exists",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "ok",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "mtime",
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "name": "realPath",
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "name": "outsideAgentDir",
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "npmPackages",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "name",
+                          "type": "string"
+                        },
+                        {
+                          "name": "version",
+                          "type": "string",
+                          "nullable": true
+                        },
+                        {
+                          "name": "hasPiManifest",
+                          "type": "boolean"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "localPackages",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "name",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "counts",
+                    "type": "object",
+                    "fields": [
+                      {
+                        "name": "skills",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "prompts",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "themes",
+                        "type": "integer"
+                      },
+                      {
+                        "name": "mcpServers",
+                        "type": "integer"
+                      }
+                    ]
+                  },
+                  {
+                    "name": "errors",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "error",
+                          "type": "string"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "truncated",
+                    "type": "object",
+                    "required": false,
+                    "fields": [
+                      {
+                        "name": "settingsPackages",
+                        "type": "boolean",
+                        "required": false
+                      },
+                      {
+                        "name": "extensions",
+                        "type": "boolean",
+                        "required": false
+                      },
+                      {
+                        "name": "npmPackages",
+                        "type": "boolean",
+                        "required": false
+                      },
+                      {
+                        "name": "localPackages",
+                        "type": "boolean",
+                        "required": false
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "hub",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "loaded",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "fields": [
+                        {
+                          "name": "path",
+                          "type": "string"
+                        },
+                        {
+                          "name": "ok",
+                          "type": "boolean"
+                        },
+                        {
+                          "name": "error",
+                          "type": "string",
+                          "required": false,
+                          "nullable": true
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "name": "extras",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "source",
+                    "type": "string"
+                  }
+                ]
+              },
+              {
+                "name": "clientIntegrationPoints",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "id",
+                      "type": "string"
+                    },
+                    {
+                      "name": "name",
+                      "type": "string"
+                    },
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "writable",
+                      "type": "boolean"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "sessions-list",
@@ -1439,7 +2758,259 @@
         "web"
       ],
       "status": "stable",
-      "summary": "读取 CONFIG_DIR 固定三文件（boot-list.txt / boot-aliases.tsv 可写展示、boot-sessions.json 只读）+ plugin `taskboard boot --validate --json` 校验结果；operator 门（未授权/远端带有代理头 cookie → 403 operator_required）；校验器不可用（找不到/旧版无 --validate/超时/非 JSON/形状不合约）时 validation.available:false 且 ok:null、error.code=boot_validator_unavailable，绝不伪造 ok:true"
+      "summary": "读取 CONFIG_DIR 固定三文件（boot-list.txt / boot-aliases.tsv 可写展示、boot-sessions.json 只读）+ plugin `taskboard boot --validate --json` 校验结果；operator 门（未授权/远端带有代理头 cookie → 403 operator_required）；校验器不可用（找不到/旧版无 --validate/超时/非 JSON/形状不合约）时 validation.available:false 且 ok:null、error.code=boot_validator_unavailable，绝不伪造 ok:true",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "dir",
+            "type": "string"
+          },
+          {
+            "name": "files",
+            "type": "object",
+            "fields": [
+              {
+                "name": "list",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "path",
+                    "type": "string"
+                  },
+                  {
+                    "name": "exists",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "bytes",
+                    "type": "number",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mtime",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "tooLarge",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "readError",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              },
+              {
+                "name": "aliases",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "path",
+                    "type": "string"
+                  },
+                  {
+                    "name": "exists",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "bytes",
+                    "type": "number",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mtime",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "tooLarge",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "readError",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              },
+              {
+                "name": "sessions",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "path",
+                    "type": "string"
+                  },
+                  {
+                    "name": "exists",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "bytes",
+                    "type": "number",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mtime",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "tooLarge",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "readError",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "readOnly",
+                    "type": "boolean"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "validation",
+            "type": "object",
+            "fields": [
+              {
+                "name": "available",
+                "type": "boolean"
+              },
+              {
+                "name": "ok",
+                "type": "boolean",
+                "nullable": true
+              },
+              {
+                "name": "errors",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "file",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "line",
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    {
+                      "name": "message",
+                      "type": "string"
+                    },
+                    {
+                      "name": "alias",
+                      "type": "string",
+                      "required": false
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "warnings",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "file",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "line",
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    {
+                      "name": "message",
+                      "type": "string"
+                    },
+                    {
+                      "name": "alias",
+                      "type": "string",
+                      "required": false
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "sessions",
+                "type": "array"
+              },
+              {
+                "name": "exitCode",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "validator",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "command",
+                    "type": "string"
+                  },
+                  {
+                    "name": "argv",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "timedOut",
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "name": "error",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "code",
+                    "type": "string"
+                  },
+                  {
+                    "name": "message",
+                    "type": "string"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "ops-boot-list-put",
@@ -1452,7 +3023,290 @@
         "web"
       ],
       "status": "stable",
-      "summary": "写 boot-list.txt / boot-aliases.tsv（各 ≤64 KiB；同目录 tmp+rename 原子写；覆盖前留 .bak-<YYYYMMDD-HHmmss>，0600）；validateOnly:true 只在临时目录试算不写真实文件（缺的字段复制当前真实内容）；校验 errors 不阻止保存；校验器不可用诚实降级；operator 门 + cookie 写需 x-pi-csrf；写盘/读盘失败 500 boot_write_failed/boot_read_failed；形状/大小 400 invalid_boot_content / 413 body_too_large"
+      "summary": "写 boot-list.txt / boot-aliases.tsv（各 ≤64 KiB；同目录 tmp+rename 原子写；覆盖前留 .bak-<YYYYMMDD-HHmmss>，0600）；validateOnly:true 只在临时目录试算不写真实文件（缺的字段复制当前真实内容）；校验 errors 不阻止保存；校验器不可用诚实降级；operator 门 + cookie 写需 x-pi-csrf；写盘/读盘失败 500 boot_write_failed/boot_read_failed；形状/大小 400 invalid_boot_content / 413 body_too_large",
+      "request": {
+        "fields": [
+          {
+            "name": "listContent",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "aliasesContent",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "validateOnly",
+            "type": "boolean",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "saved",
+            "type": "boolean"
+          },
+          {
+            "name": "changed",
+            "type": "boolean"
+          },
+          {
+            "name": "files",
+            "type": "object",
+            "required": false,
+            "fields": [
+              {
+                "name": "list",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "path",
+                    "type": "string"
+                  },
+                  {
+                    "name": "exists",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "bytes",
+                    "type": "number",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mtime",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "tooLarge",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "readError",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              },
+              {
+                "name": "aliases",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "path",
+                    "type": "string"
+                  },
+                  {
+                    "name": "exists",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "bytes",
+                    "type": "number",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mtime",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "tooLarge",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "readError",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              },
+              {
+                "name": "sessions",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "path",
+                    "type": "string"
+                  },
+                  {
+                    "name": "exists",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "content",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "bytes",
+                    "type": "number",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mtime",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "tooLarge",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "readError",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "readOnly",
+                    "type": "boolean"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "validation",
+            "type": "object",
+            "fields": [
+              {
+                "name": "available",
+                "type": "boolean"
+              },
+              {
+                "name": "ok",
+                "type": "boolean",
+                "nullable": true
+              },
+              {
+                "name": "errors",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "file",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "line",
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    {
+                      "name": "message",
+                      "type": "string"
+                    },
+                    {
+                      "name": "alias",
+                      "type": "string",
+                      "required": false
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "warnings",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "file",
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "name": "line",
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    {
+                      "name": "message",
+                      "type": "string"
+                    },
+                    {
+                      "name": "alias",
+                      "type": "string",
+                      "required": false
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "sessions",
+                "type": "array"
+              },
+              {
+                "name": "exitCode",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "validator",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "command",
+                    "type": "string"
+                  },
+                  {
+                    "name": "argv",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  {
+                    "name": "timedOut",
+                    "type": "boolean"
+                  }
+                ]
+              },
+              {
+                "name": "error",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "code",
+                    "type": "string"
+                  },
+                  {
+                    "name": "message",
+                    "type": "string"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "backups",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "workspaces-boot-inbox-get",
@@ -1465,7 +3319,173 @@
         "web"
       ],
       "status": "stable",
-      "summary": "读取已知工作区的 <cwd>/.pi/boot/INBOX.md（可写展示）与 pointers（只读）；返回 mtime/mtimeMs/state（pending|stale|consumed|none|unknown）/stale/ageMs/willInject 与 boot-consumed 归档计数（口径诚实：只报归档存在/数量/最新时间，不声称一定已注入）；cwd 必须是已知工作区（磁盘会话行 ∪ live registry ∪ boot-sessions.json sessions[].cwd），否则 404 workspace_not_found；.pi/.pi/boot/文件符号链接与越界 403 path_not_allowed；operator 门"
+      "summary": "读取已知工作区的 <cwd>/.pi/boot/INBOX.md（可写展示）与 pointers（只读）；返回 mtime/mtimeMs/state（pending|stale|consumed|none|unknown）/stale/ageMs/willInject 与 boot-consumed 归档计数（口径诚实：只报归档存在/数量/最新时间，不声称一定已注入）；cwd 必须是已知工作区（磁盘会话行 ∪ live registry ∪ boot-sessions.json sessions[].cwd），否则 404 workspace_not_found；.pi/.pi/boot/文件符号链接与越界 403 path_not_allowed；operator 门",
+      "request": {
+        "fields": [
+          {
+            "name": "cwd",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "cwd",
+            "type": "string"
+          },
+          {
+            "name": "bootDir",
+            "type": "string"
+          },
+          {
+            "name": "inbox",
+            "type": "object",
+            "fields": [
+              {
+                "name": "path",
+                "type": "string"
+              },
+              {
+                "name": "exists",
+                "type": "boolean"
+              },
+              {
+                "name": "content",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "bytes",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "mtime",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "mtimeMs",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "state",
+                "type": "string"
+              },
+              {
+                "name": "stale",
+                "type": "boolean"
+              },
+              {
+                "name": "ageMs",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "willInject",
+                "type": "boolean"
+              },
+              {
+                "name": "reason",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "tooLarge",
+                "type": "boolean"
+              },
+              {
+                "name": "readError",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "pointers",
+            "type": "object",
+            "fields": [
+              {
+                "name": "path",
+                "type": "string"
+              },
+              {
+                "name": "exists",
+                "type": "boolean"
+              },
+              {
+                "name": "content",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "bytes",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "mtime",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "readOnly",
+                "type": "boolean"
+              },
+              {
+                "name": "tooLarge",
+                "type": "boolean"
+              },
+              {
+                "name": "readError",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "consumption",
+            "type": "object",
+            "fields": [
+              {
+                "name": "mapped",
+                "type": "boolean"
+              },
+              {
+                "name": "dir",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "archiveCount",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "latestArchive",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "latestConsumedAt",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "reason",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "workspaces-boot-inbox-put",
@@ -1478,7 +3498,190 @@
         "web"
       ],
       "status": "stable",
-      "summary": "写已知工作区的 <cwd>/.pi/boot/INBOX.md（{content:string}，≤256 KiB；同目录 tmp+rename 原子写；旧文件留 .bak-<YYYYMMDD-HHmmss>；保存刷新 mtime 重新激活一次性指令）；pointers 只读（带 pointers/pointersContent 等未知字段 → 400 invalid_boot_content）；空白内容也允许但会被消费且不注入；operator 门 + cookie 写需 x-pi-csrf"
+      "summary": "写已知工作区的 <cwd>/.pi/boot/INBOX.md（{content:string}，≤256 KiB；同目录 tmp+rename 原子写；旧文件留 .bak-<YYYYMMDD-HHmmss>；保存刷新 mtime 重新激活一次性指令）；pointers 只读（带 pointers/pointersContent 等未知字段 → 400 invalid_boot_content）；空白内容也允许但会被消费且不注入；operator 门 + cookie 写需 x-pi-csrf",
+      "request": {
+        "fields": [
+          {
+            "name": "cwd",
+            "type": "string"
+          },
+          {
+            "name": "content",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "cwd",
+            "type": "string"
+          },
+          {
+            "name": "bootDir",
+            "type": "string"
+          },
+          {
+            "name": "inbox",
+            "type": "object",
+            "fields": [
+              {
+                "name": "path",
+                "type": "string"
+              },
+              {
+                "name": "exists",
+                "type": "boolean"
+              },
+              {
+                "name": "content",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "bytes",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "mtime",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "mtimeMs",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "state",
+                "type": "string"
+              },
+              {
+                "name": "stale",
+                "type": "boolean"
+              },
+              {
+                "name": "ageMs",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "willInject",
+                "type": "boolean"
+              },
+              {
+                "name": "reason",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "tooLarge",
+                "type": "boolean"
+              },
+              {
+                "name": "readError",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "pointers",
+            "type": "object",
+            "fields": [
+              {
+                "name": "path",
+                "type": "string"
+              },
+              {
+                "name": "exists",
+                "type": "boolean"
+              },
+              {
+                "name": "content",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "bytes",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "mtime",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "readOnly",
+                "type": "boolean"
+              },
+              {
+                "name": "tooLarge",
+                "type": "boolean"
+              },
+              {
+                "name": "readError",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "consumption",
+            "type": "object",
+            "fields": [
+              {
+                "name": "mapped",
+                "type": "boolean"
+              },
+              {
+                "name": "dir",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "archiveCount",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "latestArchive",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "latestConsumedAt",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "reason",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "saved",
+            "type": "boolean"
+          },
+          {
+            "name": "changed",
+            "type": "boolean"
+          },
+          {
+            "name": "backup",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "pi-model-config-get",
@@ -1492,7 +3695,109 @@
         "android"
       ],
       "status": "stable",
-      "summary": "读取原生 pi 模型/网关配置脱敏摘要（<AGENT_DIR>/models.json + auth.json + settings.json 现算）：回 {ok,rev,defaults:{provider,model},providers:[{id,name,kind:'builtin'|'custom',baseUrl,api,modelsCount,key:{configured,source:'auth'|'models'|'env'|'none'},auth:{kind:'api_key'|'oauth'|'none',ready},writable}],warnings}；operator 门（未授权 cookie → 403 operator_required）；永不返回 key/token 明文、掩码尾号或 auth.json 原文；坏 JSON 不伪造正常态"
+      "summary": "读取原生 pi 模型/网关配置脱敏摘要（<AGENT_DIR>/models.json + auth.json + settings.json 现算）：回 {ok,rev,defaults:{provider,model},providers:[{id,name,kind:'builtin'|'custom',baseUrl,api,modelsCount,key:{configured,source:'auth'|'models'|'env'|'none'},auth:{kind:'api_key'|'oauth'|'none',ready},writable}],warnings}；operator 门（未授权 cookie → 403 operator_required）；永不返回 key/token 明文、掩码尾号或 auth.json 原文；坏 JSON 不伪造正常态",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "rev",
+            "type": "string"
+          },
+          {
+            "name": "defaults",
+            "type": "object",
+            "fields": [
+              {
+                "name": "provider",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "providers",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "baseUrl",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "api",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "modelsCount",
+                  "type": "integer"
+                },
+                {
+                  "name": "key",
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "configured",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "source",
+                      "type": "string"
+                    }
+                  ]
+                },
+                {
+                  "name": "auth",
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": "string"
+                    },
+                    {
+                      "name": "ready",
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                {
+                  "name": "writable",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "warnings",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "pi-model-config-gateway-put",
@@ -1506,7 +3811,172 @@
         "android"
       ],
       "status": "stable",
-      "summary": "写原生 pi 网关配置：body {rev,provider,baseUrl,apiKey?,clearKey?,api?,models?}；apiKey 省略=保持原 key、clearKey:true=显式清除（二者互斥，空串不隐式清）；写 <AGENT_DIR>/models.json（只改目标 provider 的 baseUrl/api/models，保留未知键）与 auth.json（api_key 凭据，0600），同目录 tmp+rename 原子写 + 覆盖前 .bak-<YYYYMMDD-HHmmss>；坏 JSON 不覆盖（409 pi_config_corrupt）、rev 不匹配 409 pi_config_conflict；baseUrl 仅 http/https 且禁 user:pass@，provider id 匹配 [A-Za-z0-9._-]{1,64}；operator 门 + cookie 写需 x-pi-csrf；回同 GET 脱敏摘要 + changed:{provider,baseUrl,keyAction:'kept'|'set'|'cleared'} + 新 rev"
+      "summary": "写原生 pi 网关配置：body {rev,provider,baseUrl,apiKey?,clearKey?,api?,models?}；apiKey 省略=保持原 key、clearKey:true=显式清除（二者互斥，空串不隐式清）；写 <AGENT_DIR>/models.json（只改目标 provider 的 baseUrl/api/models，保留未知键）与 auth.json（api_key 凭据，0600），同目录 tmp+rename 原子写 + 覆盖前 .bak-<YYYYMMDD-HHmmss>；坏 JSON 不覆盖（409 pi_config_corrupt）、rev 不匹配 409 pi_config_conflict；baseUrl 仅 http/https 且禁 user:pass@，provider id 匹配 [A-Za-z0-9._-]{1,64}；operator 门 + cookie 写需 x-pi-csrf；回同 GET 脱敏摘要 + changed:{provider,baseUrl,keyAction:'kept'|'set'|'cleared'} + 新 rev",
+      "request": {
+        "fields": [
+          {
+            "name": "rev",
+            "type": "string"
+          },
+          {
+            "name": "provider",
+            "type": "string"
+          },
+          {
+            "name": "baseUrl",
+            "type": "string"
+          },
+          {
+            "name": "apiKey",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "clearKey",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "api",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "models",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "rev",
+            "type": "string"
+          },
+          {
+            "name": "defaults",
+            "type": "object",
+            "fields": [
+              {
+                "name": "provider",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "providers",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "baseUrl",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "api",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "modelsCount",
+                  "type": "integer"
+                },
+                {
+                  "name": "key",
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "configured",
+                      "type": "boolean"
+                    },
+                    {
+                      "name": "source",
+                      "type": "string"
+                    }
+                  ]
+                },
+                {
+                  "name": "auth",
+                  "type": "object",
+                  "fields": [
+                    {
+                      "name": "kind",
+                      "type": "string"
+                    },
+                    {
+                      "name": "ready",
+                      "type": "boolean"
+                    }
+                  ]
+                },
+                {
+                  "name": "writable",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "warnings",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "changed",
+            "type": "object",
+            "fields": [
+              {
+                "name": "provider",
+                "type": "string"
+              },
+              {
+                "name": "baseUrl",
+                "type": "string"
+              },
+              {
+                "name": "keyAction",
+                "type": "string"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "usage",
@@ -1519,7 +3989,49 @@
         "admin"
       ],
       "status": "stable",
-      "summary": "只读今日成本读数（插件侧调度器算成本配额用）：since 缺省本地零点（ISO），cwd 可选只扫该工作区；回 {since,date,costUsd,sessions,unreadable,byCwd}（byCwd key=realpath(cwd)）"
+      "summary": "只读今日成本读数（插件侧调度器算成本配额用）：since 缺省本地零点（ISO），cwd 可选只扫该工作区；回 {since,date,costUsd,sessions,unreadable,byCwd}（byCwd key=realpath(cwd)）",
+      "request": {
+        "fields": [
+          {
+            "name": "since",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "cwd",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "since",
+            "type": "string"
+          },
+          {
+            "name": "date",
+            "type": "string"
+          },
+          {
+            "name": "costUsd",
+            "type": "number"
+          },
+          {
+            "name": "sessions",
+            "type": "integer"
+          },
+          {
+            "name": "unreadable",
+            "type": "integer"
+          },
+          {
+            "name": "byCwd",
+            "type": "object"
+          }
+        ]
+      }
     },
     {
       "id": "session-inactive",
@@ -2219,6 +4731,31 @@
                 "type": "integer",
                 "required": false,
                 "nullable": true
+              },
+              {
+                "name": "extensions",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "requested",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mode",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "hubExtensions",
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  {
+                    "name": "controllable",
+                    "type": "boolean"
+                  }
+                ]
               }
             ]
           },
@@ -2293,6 +4830,11 @@
               {
                 "name": "projectDir",
                 "type": "string",
+                "required": false
+              },
+              {
+                "name": "cwdExists",
+                "type": "boolean",
                 "required": false
               }
             ]
@@ -2673,7 +5215,48 @@
         "android"
       ],
       "status": "stable",
-      "summary": "会话全局检查点（右侧进度条刻度真源，只读不 spawn）"
+      "summary": "会话全局检查点（右侧进度条刻度真源，只读不 spawn）",
+      "response": {
+        "fields": [
+          {
+            "name": "sessionId",
+            "type": "string"
+          },
+          {
+            "name": "total",
+            "type": "integer"
+          },
+          {
+            "name": "truncated",
+            "type": "boolean"
+          },
+          {
+            "name": "marks",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "entryId",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "preview",
+                  "type": "string"
+                },
+                {
+                  "name": "turnIndex",
+                  "type": "integer"
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "session-stats",
@@ -2965,7 +5548,27 @@
         "android"
       ],
       "status": "stable",
-      "summary": "当前思考档位 + 该模型支持的档位"
+      "summary": "当前思考档位 + 该模型支持的档位",
+      "response": {
+        "fields": [
+          {
+            "name": "level",
+            "type": "string"
+          },
+          {
+            "name": "levels",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "session-events",
@@ -3176,7 +5779,23 @@
         "android"
       ],
       "status": "stable",
-      "summary": "设置思考档位 {level}"
+      "summary": "设置思考档位 {level}",
+      "request": {
+        "fields": [
+          {
+            "name": "level",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "session-name",
@@ -3242,7 +5861,335 @@
         "android"
       ],
       "status": "stable",
-      "summary": "执行 pi 内置斜杠命令（/model /fork /export …）"
+      "summary": "执行 pi 内置斜杠命令（/model /fork /export …）",
+      "request": {
+        "fields": [
+          {
+            "name": "text",
+            "type": "string"
+          }
+        ]
+      },
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "command",
+            "type": "string"
+          },
+          {
+            "name": "message",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "stats",
+            "type": "object",
+            "required": false,
+            "fields": [
+              {
+                "name": "userMessages",
+                "type": "integer"
+              },
+              {
+                "name": "assistantMessages",
+                "type": "integer"
+              },
+              {
+                "name": "toolCalls",
+                "type": "integer"
+              },
+              {
+                "name": "toolResults",
+                "type": "integer"
+              },
+              {
+                "name": "totalMessages",
+                "type": "integer"
+              },
+              {
+                "name": "tokens",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "input",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "output",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "cacheRead",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "cacheWrite",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "total",
+                    "type": "integer"
+                  }
+                ]
+              },
+              {
+                "name": "cost",
+                "type": "number"
+              },
+              {
+                "name": "contextUsage",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "tokens",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "contextWindow",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "percent",
+                    "type": "number"
+                  }
+                ]
+              },
+              {
+                "name": "tokensPerSecond",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "cacheHitRate",
+                "type": "number",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "session",
+            "type": "object",
+            "required": false,
+            "nullable": true,
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "firstUserText",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "any",
+                "nullable": true
+              },
+              {
+                "name": "status",
+                "type": "string"
+              },
+              {
+                "name": "ready",
+                "type": "boolean"
+              },
+              {
+                "name": "isStreaming",
+                "type": "boolean"
+              },
+              {
+                "name": "isCompacting",
+                "type": "boolean"
+              },
+              {
+                "name": "sessionFile",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "pid",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "name": "lastActivity",
+                "type": "string"
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "ownerPid",
+                "type": "integer",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "extensions",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "requested",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mode",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "hubExtensions",
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  {
+                    "name": "controllable",
+                    "type": "boolean"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "path",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "size",
+            "type": "integer",
+            "required": false
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "current",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "list",
+            "type": "array",
+            "required": false
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "level",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "levels",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entryId",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "leafId",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "landing",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "unchanged",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "warnings",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "steering",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "followUp",
+            "type": "array",
+            "required": false,
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "removed",
+            "type": "integer",
+            "required": false
+          },
+          {
+            "name": "source",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "disposition",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "session-lease",
@@ -3256,7 +6203,24 @@
         "android"
       ],
       "status": "stable",
-      "summary": "只续活动时间，绝不 spawn"
+      "summary": "只续活动时间，绝不 spawn",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "live",
+            "type": "boolean"
+          },
+          {
+            "name": "status",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "session-auto-compaction",
@@ -3890,6 +6854,25 @@
                 ]
               }
             ]
+          }
+        ]
+      },
+      "request": {
+        "fields": [
+          {
+            "name": "entryId",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "userIndex",
+            "type": "integer",
+            "required": false
+          },
+          {
+            "name": "clone",
+            "type": "boolean",
+            "required": false
           }
         ]
       }

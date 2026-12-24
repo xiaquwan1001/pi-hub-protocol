@@ -347,6 +347,60 @@ ok(
     delete d.endpoints.find((e) => e.id === "session-state").response;
   }).some((p) => p.includes("端点 session-state 缺 response.fields")),
 );
+// ---------- g2) client-audit 04 E1 二期：剩余高价值端点字段面补全 ----------
+const AUDIT_E1_PHASE2 = [
+  ["session-command", true, true],
+  ["session-lease", false, true],
+  ["session-marks", false, true],
+  ["session-thinking-get", false, true],
+  ["session-thinking-set", true, true],
+  ["plugins", false, true],
+  ["plugins-search", true, true],
+  ["plugins-install", true, true],
+  ["plugins-remove", true, true],
+  ["extensions", false, true],
+  ["reach", false, true],
+  ["update-check", true, true],
+  ["pi-model-config-get", false, true],
+  ["pi-model-config-gateway-put", true, true],
+  ["devices-revoke", false, true],
+  ["ops-boot-list-get", false, true],
+  ["ops-boot-list-put", true, true],
+  ["workspaces-boot-inbox-get", true, true],
+  ["workspaces-boot-inbox-put", true, true],
+  ["usage", true, true],
+];
+ok(
+  "client-audit 04 E1 二期 20 条高价值端点都有声明的 request/response 字段面",
+  AUDIT_E1_PHASE2.every(([id, wantReq, wantResp]) => {
+    const ep = endpoint(id);
+    const hasReq = Array.isArray(ep?.request?.fields) && ep.request.fields.length > 0;
+    const hasResp = Array.isArray(ep?.response?.fields) && ep.response.fields.length > 0;
+    return hasReq === wantReq && hasResp === wantResp;
+  }),
+  `缺/方向不符：${AUDIT_E1_PHASE2.filter(([id, wantReq, wantResp]) => {
+    const ep = endpoint(id);
+    const hasReq = Array.isArray(ep?.request?.fields) && ep.request.fields.length > 0;
+    const hasResp = Array.isArray(ep?.response?.fields) && ep.response.fields.length > 0;
+    return hasReq !== wantReq || hasResp !== wantResp;
+  })
+    .map(([id]) => id)
+    .join(", ")}`,
+);
+ok(
+  "字段面补全后 55/93 端点有 schema（会话命令/插件/扩展/更新/原生配置/开机/用量等 20 条新增）",
+  contract.endpoints.filter((e) => Array.isArray(e.request?.fields) || Array.isArray(e.response?.fields)).length === 55,
+);
+ok(
+  "坏样本：删掉 E1 二期端点的 response.fields（extensions）→ schema 校验红",
+  schemaBad((d) => {
+    delete d.endpoints.find((e) => e.id === "extensions").response;
+  }).some((p) => p.includes("端点 extensions 缺 response.fields")),
+);
+ok(
+  "session-fork 请求面（entryId/userIndex/clone）进 schema",
+  ["entryId", "userIndex", "clone"].every((n) => endpoint("session-fork")?.request?.fields?.some((f) => f.name === n) === true),
+);
 ok("坏样本跑完真契约 schema 仍绿（dispatch-r15）", validateContractSchema(contract).length === 0);
 
 // ---------- h) client-audit 04 E4/E5/E7/E8/E9：能力协商 / 错误封装 / 幂等键 / 全局流游标 ----------

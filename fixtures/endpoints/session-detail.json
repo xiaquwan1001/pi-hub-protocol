@@ -14,7 +14,13 @@
       "sessionFile": "/home/u/.pi/agent/sessions/--home-u-proj--/2026-12-17T09-00-00-000Z_6f0d5b2c-1a44-4f7e-9a51-9ad6f0c1b2d3.jsonl",
       "pid": 12345,
       "startedAt": "2026-12-17T09:00:00.000Z",
-      "lastActivity": "2026-12-17T10:00:00.000Z"
+      "lastActivity": "2026-12-17T10:00:00.000Z",
+      "extensions": {
+        "requested": null,
+        "mode": "all",
+        "hubExtensions": true,
+        "controllable": true
+      }
     },
     "index": {
       "id": "6f0d5b2c-1a44-4f7e-9a51-9ad6f0c1b2d3",
@@ -29,7 +35,8 @@
       "updatedAt": "2026-12-17T10:00:00.000Z",
       "updatedAtMs": 1765965600000,
       "size": 4096,
-      "projectDir": "--home-u-proj--"
+      "projectDir": "--home-u-proj--",
+      "cwdExists": true
     },
     "live": true,
     "viewer": {
