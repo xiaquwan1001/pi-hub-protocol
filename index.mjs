@@ -66,6 +66,7 @@ function readOnlyMap(entries) {
 }
 
 const AUTH_VALUES = Object.freeze(["none", "primary", "device", "web-cookie", "local"]);
+const SCOPE_VALUES = Object.freeze(["session", "global", "both"]);
 const STATUS_VALUES = Object.freeze(["stable", "legacy", "internal"]);
 const CLIENT_VALUES = Object.freeze(["web", "android", "cli", "admin"]);
 const METHOD_VALUES = Object.freeze(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
@@ -204,6 +205,11 @@ export function validate(doc = contract) {
       if (typeof ep.path !== "string" || !PATH_SHAPE.test(ep.path)) {
         fail.push(`端点 ${name} 的 path 非法（须 /v1 前缀、无空段、占位符须有名字）：${JSON.stringify(ep.path)}`);
       }
+      for (const flag of ["operator", "sessionToken"]) {
+        if (typeof ep[flag] !== "boolean") {
+          fail.push(`端点 ${name} 的 ${flag} 必须是布尔：${JSON.stringify(ep[flag])}`);
+        }
+      }
     }
     checkList(fail, "events", doc.events, {
       uniqueKey: "id",
@@ -216,6 +222,9 @@ export function validate(doc = contract) {
         fail.push(`事件 ${ev.id ?? "?"} 的 type 形状非法：${JSON.stringify(ev.type)}`);
       } else if (types.has(ev.type)) fail.push(`事件 type 重复：${ev.type}`);
       else types.add(ev.type);
+      if (!SCOPE_VALUES.includes(ev.scope)) {
+        fail.push(`事件 ${ev.id ?? "?"} 的 scope 非法：${JSON.stringify(ev.scope)}（允许 ${SCOPE_VALUES.join("/")}）`);
+      }
     }
     checkList(fail, "errors", doc.errors, {
       uniqueKey: "code",

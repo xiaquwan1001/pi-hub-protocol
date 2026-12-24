@@ -60,6 +60,20 @@ export const REQUIRED_ENDPOINT_SCHEMA = Object.freeze([
   { id: "session-compact", request: false, response: true, why: "dispatch-r15：触发压缩" },
   { id: "files", request: true, response: false, why: "dispatch-r15：文件下载（查询参数；响应是二进制流，无 JSON 字段面）" },
   { id: "workspace", request: true, response: true, why: "dispatch-r15：工作区路径校验 + 一级列举" },
+  // client-audit 04 E1：高流量且两端实际读取的 13 条端点补 response.fields（字段面不许再缺席）。
+  { id: "session-state", request: false, response: true, why: "client-audit 04 E1：会话状态快照（state/live）" },
+  { id: "session-stats", request: false, response: true, why: "client-audit 04 E1：消息/工具/用量统计（stats）" },
+  { id: "sessions-create", request: false, response: true, why: "client-audit 04 E1：建会话响应（session/boot/extensions）" },
+  { id: "admin-status", request: false, response: true, why: "client-audit 04 E1：运维状态（service/counts/liveSessions）" },
+  { id: "session-queue-get", request: false, response: true, why: "client-audit 04 E1：队列快照（steering/followUp/items/version/known）" },
+  { id: "session-queue-move", request: false, response: true, why: "client-audit 04 E1：队列改序响应（items/version）" },
+  { id: "session-queue-remove", request: false, response: true, why: "client-audit 04 E1：队列撤回响应（items/version）" },
+  { id: "session-queue-update", request: false, response: true, why: "client-audit 04 E1：队列编辑响应（items/version）" },
+  { id: "devices-list", request: false, response: true, why: "client-audit 04 E1：已配对设备列表（devices[]）" },
+  { id: "thinking-defaults", request: false, response: true, why: "client-audit 04 E1：默认推理档位（level/levels/model）" },
+  { id: "files-list", request: false, response: true, why: "client-audit 04 E1：单层目录列举（entries[]）" },
+  { id: "session-export", request: false, response: true, why: "client-audit 04 E1：导出 HTML（path/size）" },
+  { id: "session-fork", request: false, response: true, why: "client-audit 04 E1：分叉/克隆（cancelled/anchor/text/session）" },
 ]);
 
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);

@@ -54,9 +54,12 @@ ok("错误码 code 唯一", new Set(codes).size === codes.length);
 ok("errorCodes() 与契约一致", codes.length === contract.errors.length && codes.length > 0);
 
 const AUTH = ["none", "primary", "device", "web-cookie", "local"];
+const SCOPES = ["session", "global", "both"];
 const STATUS = ["stable", "legacy", "internal"];
 const CLIENTS = ["web", "android", "cli", "admin"];
 ok("auth 全部落在允许集合", endpoints().every((e) => AUTH.includes(e.auth)));
+ok("端点 operator/sessionToken 全部是布尔", endpoints().every((e) => typeof e.operator === "boolean" && typeof e.sessionToken === "boolean"));
+ok("事件 scope 全部落在允许集合", events().every((e) => SCOPES.includes(e.scope)));
 ok("端点 status 全部落在允许集合", endpoints().every((e) => STATUS.includes(e.status)));
 ok("事件/错误码 status 全部落在允许集合", [...events(), ...errors()].every((e) => ["stable", "legacy"].includes(e.status)));
 ok("clients 全部落在允许集合", [...endpoints(), ...events()].every((e) => (e.clients ?? []).every((c) => CLIENTS.includes(c))));
@@ -150,6 +153,27 @@ mustFail(
     d.protocolVersion = 1.5;
   }),
   "protocolVersion",
+);
+mustFail(
+  "事件 scope 非法",
+  sample((d) => {
+    d.events[0].scope = "stream";
+  }),
+  "scope",
+);
+mustFail(
+  "端点 operator 非布尔",
+  sample((d) => {
+    d.endpoints[0].operator = "yes";
+  }),
+  "operator",
+);
+mustFail(
+  "端点 sessionToken 缺失",
+  sample((d) => {
+    delete d.endpoints[0].sessionToken;
+  }),
+  "sessionToken",
 );
 
 // 真契约没被坏样本污染
@@ -282,6 +306,46 @@ ok(
 ok(
   "文件下载端点的响应是二进制流：契约故意不声明 files.response（写错成 JSON 就不在字段面口径里）",
   endpoint("files")?.response === undefined,
+);
+// ---------- g) client-audit 04 E1：高流量端点字段面补全 ----------
+const AUDIT_E1_ENDPOINTS = [
+  "session-state",
+  "session-stats",
+  "sessions-create",
+  "admin-status",
+  "session-queue-get",
+  "session-queue-move",
+  "session-queue-remove",
+  "session-queue-update",
+  "devices-list",
+  "thinking-defaults",
+  "files-list",
+  "session-export",
+  "session-fork",
+];
+ok(
+  "client-audit 04 E1 的 13 条高流量端点都有 response.fields",
+  AUDIT_E1_ENDPOINTS.every((id) => Array.isArray(endpoint(id)?.response?.fields) && endpoint(id).response.fields.length > 0),
+  `缺字段面的：${AUDIT_E1_ENDPOINTS.filter((id) => !Array.isArray(endpoint(id)?.response?.fields)).join(", ")}`,
+);
+ok(
+  "已漂移字段进入 schema：sessions-list 行有 cwdExists 布尔、workspaces 行有 exists 布尔",
+  endpoint("sessions-list")?.response?.fields
+    ?.find((f) => f.name === "sessions")
+    ?.items?.fields?.some((f) => f.name === "cwdExists" && f.type === "boolean") === true &&
+    endpoint("workspaces")?.response?.fields
+      ?.find((f) => f.name === "workspaces")
+      ?.items?.fields?.some((f) => f.name === "exists" && f.type === "boolean") === true,
+);
+ok(
+  "pair-status 的 clients 只剩 cli（android 不用 legacy 三端配对）",
+  JSON.stringify(endpoint("pair-status")?.clients) === JSON.stringify(["cli"]),
+);
+ok(
+  "坏样本：删掉 client-audit 04 E1 端点的 response.fields → schema 校验红",
+  schemaBad((d) => {
+    delete d.endpoints.find((e) => e.id === "session-state").response;
+  }).some((p) => p.includes("端点 session-state 缺 response.fields")),
 );
 ok("坏样本跑完真契约 schema 仍绿（dispatch-r15）", validateContractSchema(contract).length === 0);
 

@@ -212,6 +212,19 @@ if (SELFTEST) {
       }),
     );
     expectRed("端点样本 request 有未声明键（session-prompt.request.zz_undeclared）", badEpRequest, "endpoints/session-prompt.json request.zz_undeclared 契约未声明");
+    // client-audit 04 D3/D4：cwdExists / exists 负向样本必须被 schema 类型校验抓住
+    const badCwdExists = run(
+      mutateEndpoint("sessions-list", (doc) => {
+        doc.response.sessions[0].cwdExists = "false";
+      }),
+    );
+    expectRed("端点样本 cwdExists 类型不符（boolean→string）", badCwdExists, "endpoints/sessions-list.json response.sessions[0].cwdExists 类型不符");
+    const badExists = run(
+      mutateEndpoint("workspaces", (doc) => {
+        doc.response.workspaces[0].exists = 0;
+      }),
+    );
+    expectRed("端点样本 exists 类型不符（boolean→integer）", badExists, "endpoints/workspaces.json response.workspaces[0].exists 类型不符");
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -473,6 +486,20 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
     problems.length === 0,
     problems.slice(0, 10).join("；"),
   );
+}
+
+// ---------- 9) 漂移字段负向样本（client-audit 04 D3/D4） ----------
+{
+  const problems = [];
+  const { doc: slDoc } = readJson(path.join(epDir, "sessions-list.json"));
+  const slRows = Array.isArray(slDoc?.response?.sessions) ? slDoc.response.sessions : [];
+  if (!slRows.some((r) => r?.cwdExists === true)) problems.push("sessions-list.json 缺 cwdExists:true 行");
+  if (!slRows.some((r) => r?.cwdExists === false)) problems.push("sessions-list.json 缺 cwdExists:false 负向样本");
+  const { doc: wsDoc } = readJson(path.join(epDir, "workspaces.json"));
+  const wsRows = Array.isArray(wsDoc?.response?.workspaces) ? wsDoc.response.workspaces : [];
+  if (!wsRows.some((r) => r?.exists === true)) problems.push("workspaces.json 缺 exists:true 行");
+  if (!wsRows.some((r) => r?.exists === false)) problems.push("workspaces.json 缺 exists:false 负向样本");
+  ok("端点半样本含 cwdExists:false / exists:false 负向样本（client-audit 04 D3/D4）", problems.length === 0, problems.join("；"));
 }
 
 console.log(

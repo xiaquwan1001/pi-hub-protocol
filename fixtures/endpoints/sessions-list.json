@@ -1,5 +1,5 @@
 {
-  "why": "GET /v1/sessions 成功响应（dispatch-r14 X13 字段面）：一行 live（带 pid/parked/liveness/waiting/expectWakeCount 与嵌套 lineage）+ 一行纯磁盘行（没有 pid/parked/liveness）",
+  "why": "GET /v1/sessions 成功响应（dispatch-r14 X13 字段面 + client-audit 04 D3）：一行 live（cwdExists:true，带 pid/parked/liveness/waiting/expectWakeCount 与嵌套 lineage）+ 一行纯磁盘行（cwdExists:false 负向样本，没有 pid/parked/liveness）",
   "response": {
     "sessions": [
       {
@@ -28,7 +28,8 @@
           "depth": 1,
           "kind": null
         },
-        "empty": false
+        "empty": false,
+        "cwdExists": true
       },
       {
         "id": "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
@@ -51,7 +52,8 @@
           "depth": 0,
           "kind": null
         },
-        "empty": true
+        "empty": true,
+        "cwdExists": false
       }
     ],
     "total": 2,

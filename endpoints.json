@@ -49,6 +49,8 @@
       "method": "GET",
       "path": "/v1/health",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
@@ -233,6 +235,8 @@
       "method": "POST",
       "path": "/v1/web/login",
       "auth": "none",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -244,6 +248,8 @@
       "method": "GET",
       "path": "/v1/web/session",
       "auth": "none",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -255,6 +261,8 @@
       "method": "GET",
       "path": "/v1/web/csrf",
       "auth": "web-cookie",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -266,6 +274,8 @@
       "method": "POST",
       "path": "/v1/web/logout",
       "auth": "web-cookie",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -277,6 +287,8 @@
       "method": "GET",
       "path": "/v1/web/sessions",
       "auth": "web-cookie",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -288,6 +300,8 @@
       "method": "DELETE",
       "path": "/v1/web/sessions/:id",
       "auth": "web-cookie",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -299,6 +313,8 @@
       "method": "POST",
       "path": "/v1/web/otp",
       "auth": "local",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -310,6 +326,8 @@
       "method": "POST",
       "path": "/v1/web/otp/redeem",
       "auth": "none",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -321,6 +339,8 @@
       "method": "POST",
       "path": "/v1/pair/code",
       "auth": "local",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -332,6 +352,8 @@
       "method": "POST",
       "path": "/v1/pair/claim",
       "auth": "none",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
@@ -343,6 +365,8 @@
       "method": "POST",
       "path": "/v1/pair/request",
       "auth": "none",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -354,9 +378,10 @@
       "method": "GET",
       "path": "/v1/pair/status",
       "auth": "none",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
-        "cli",
-        "android"
+        "cli"
       ],
       "status": "legacy",
       "summary": "轮询配对结果（token 只交付一次）"
@@ -366,6 +391,8 @@
       "method": "GET",
       "path": "/v1/pair/pending",
       "auth": "local",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -377,6 +404,8 @@
       "method": "POST",
       "path": "/v1/pair/approve",
       "auth": "local",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -388,6 +417,8 @@
       "method": "POST",
       "path": "/v1/pair/deny",
       "auth": "local",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "cli"
       ],
@@ -399,18 +430,68 @@
       "method": "GET",
       "path": "/v1/devices",
       "auth": "primary",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android",
         "cli"
       ],
       "status": "stable",
-      "summary": "设备台账（仅主令牌）"
+      "summary": "设备台账（仅主令牌）",
+      "response": {
+        "fields": [
+          {
+            "name": "devices",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "platform",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "createdAt",
+                  "type": "string",
+                  "required": false,
+                  "nullable": true
+                },
+                {
+                  "name": "lastSeenAt",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "revoked",
+                  "type": "boolean"
+                },
+                {
+                  "name": "fingerprintShort",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "id": "devices-revoke",
       "method": "DELETE",
       "path": "/v1/devices/:id",
       "auth": "primary",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android",
         "cli"
@@ -423,6 +504,8 @@
       "method": "GET",
       "path": "/v1/settings",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -510,6 +593,8 @@
       "method": "POST",
       "path": "/v1/settings",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -606,6 +691,8 @@
       "method": "GET",
       "path": "/v1/reach",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -618,6 +705,8 @@
       "method": "GET",
       "path": "/v1/update",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
@@ -631,6 +720,8 @@
       "method": "GET",
       "path": "/v1/models",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -694,6 +785,8 @@
       "method": "GET",
       "path": "/v1/extensions",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -706,6 +799,8 @@
       "method": "GET",
       "path": "/v1/plugins",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -718,6 +813,8 @@
       "method": "GET",
       "path": "/v1/plugins/search",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -730,6 +827,8 @@
       "method": "POST",
       "path": "/v1/plugins/install",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -742,6 +841,8 @@
       "method": "POST",
       "path": "/v1/plugins/remove",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -754,6 +855,8 @@
       "method": "GET",
       "path": "/v1/sessions",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
@@ -786,6 +889,10 @@
                 {
                   "name": "cwd",
                   "type": "string"
+                },
+                {
+                  "name": "cwdExists",
+                  "type": "boolean"
                 },
                 {
                   "name": "model",
@@ -929,19 +1036,155 @@
       "method": "POST",
       "path": "/v1/sessions",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
         "cli"
       ],
       "status": "stable",
-      "summary": "建/续会话 {cwd,id?,name?,model?,boot?,clientRequestId?,extensions?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；extensions 只影响新 spawn：严格 `\"all\"`/`\"none\"`，非法值 400 invalid_session；`\"none\"` = `--no-extensions` 但**仍加载 hub 自带** hub-tree/hub-sudo-gate（不加载 better-custom-provider/用户扩展），`\"all\"` = 同 env 默认 all；缺省保持进程 env PI_HUB_EXTENSIONS 旧口径；响应只增顶层 `extensions:{requested,mode,hubExtensions,controllable}` 回显实际生效值：已 live 复用回该会话实际 mode，attach（桌面持有、不 spawn）诚实回 controllable:false/mode:null；新会话广播 session_added；clientRequestId=新建会话幂等键：同 auth+key 60s 内重复/并发只建一次并返回同一 session，不带 id 时生效，失败不缓存）"
+      "summary": "建/续会话 {cwd,id?,name?,model?,boot?,clientRequestId?,extensions?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；extensions 只影响新 spawn：严格 `\"all\"`/`\"none\"`，非法值 400 invalid_session；`\"none\"` = `--no-extensions` 但**仍加载 hub 自带** hub-tree/hub-sudo-gate（不加载 better-custom-provider/用户扩展），`\"all\"` = 同 env 默认 all；缺省保持进程 env PI_HUB_EXTENSIONS 旧口径；响应只增顶层 `extensions:{requested,mode,hubExtensions,controllable}` 回显实际生效值：已 live 复用回该会话实际 mode，attach（桌面持有、不 spawn）诚实回 controllable:false/mode:null；新会话广播 session_added；clientRequestId=新建会话幂等键：同 auth+key 60s 内重复/并发只建一次并返回同一 session，不带 id 时生效，失败不缓存）",
+      "response": {
+        "fields": [
+          {
+            "name": "session",
+            "type": "object",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "firstUserText",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "any",
+                "nullable": true
+              },
+              {
+                "name": "status",
+                "type": "string"
+              },
+              {
+                "name": "ready",
+                "type": "boolean"
+              },
+              {
+                "name": "isStreaming",
+                "type": "boolean"
+              },
+              {
+                "name": "isCompacting",
+                "type": "boolean"
+              },
+              {
+                "name": "sessionFile",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "pid",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "name": "lastActivity",
+                "type": "string"
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "ownerPid",
+                "type": "integer",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "extensions",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "requested",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mode",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "hubExtensions",
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  {
+                    "name": "controllable",
+                    "type": "boolean"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "boot",
+            "type": "boolean"
+          },
+          {
+            "name": "extensions",
+            "type": "object",
+            "fields": [
+              {
+                "name": "requested",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "hubExtensions",
+                "type": "boolean",
+                "nullable": true
+              },
+              {
+                "name": "controllable",
+                "type": "boolean"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "workspaces",
       "method": "GET",
       "path": "/v1/workspaces",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -980,6 +1223,10 @@
                 {
                   "name": "inactive",
                   "type": "boolean"
+                },
+                {
+                  "name": "exists",
+                  "type": "boolean"
                 }
               ]
             }
@@ -1000,6 +1247,8 @@
       "method": "POST",
       "path": "/v1/workspaces/inactive",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
@@ -1049,6 +1298,8 @@
       "method": "GET",
       "path": "/v1/ops/boot-list",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -1060,6 +1311,8 @@
       "method": "PUT",
       "path": "/v1/ops/boot-list",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -1071,6 +1324,8 @@
       "method": "GET",
       "path": "/v1/workspaces/boot-inbox",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -1082,6 +1337,8 @@
       "method": "PUT",
       "path": "/v1/workspaces/boot-inbox",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -1093,6 +1350,8 @@
       "method": "GET",
       "path": "/v1/pi/model-config",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1105,6 +1364,8 @@
       "method": "PUT",
       "path": "/v1/pi/model-config/gateway",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1117,6 +1378,8 @@
       "method": "GET",
       "path": "/v1/usage",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -1128,6 +1391,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/inactive",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
@@ -1169,6 +1434,8 @@
       "method": "GET",
       "path": "/v1/subagents",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1334,6 +1601,8 @@
       "method": "POST",
       "path": "/v1/subagents/:runId/steer",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1379,6 +1648,8 @@
       "method": "GET",
       "path": "/v1/handoff",
       "auth": "device",
+      "operator": false,
+      "sessionToken": true,
       "clients": [
         "admin"
       ],
@@ -1390,6 +1661,8 @@
       "method": "POST",
       "path": "/v1/handoff",
       "auth": "device",
+      "operator": false,
+      "sessionToken": true,
       "clients": [
         "admin"
       ],
@@ -1401,6 +1674,8 @@
       "method": "GET",
       "path": "/v1/commands",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1491,6 +1766,8 @@
       "method": "POST",
       "path": "/v1/upload",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1503,18 +1780,42 @@
       "method": "GET",
       "path": "/v1/thinking",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "未开会话时的默认档位/可选档位（缓存 5 min）"
+      "summary": "未开会话时的默认档位/可选档位（缓存 5 min）",
+      "response": {
+        "fields": [
+          {
+            "name": "level",
+            "type": "string"
+          },
+          {
+            "name": "levels",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "nullable": true
+          }
+        ]
+      }
     },
     {
       "id": "files",
       "method": "GET",
       "path": "/v1/files",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1545,6 +1846,8 @@
       "method": "HEAD",
       "path": "/v1/files",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1557,17 +1860,71 @@
       "method": "GET",
       "path": "/v1/files/list",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
       "status": "stable",
-      "summary": "文件浏览（只列一层，目录优先）"
+      "summary": "文件浏览（只列一层，目录优先）",
+      "response": {
+        "fields": [
+          {
+            "name": "root",
+            "type": "string"
+          },
+          {
+            "name": "dir",
+            "type": "string"
+          },
+          {
+            "name": "parent",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "entries",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "rel",
+                  "type": "string"
+                },
+                {
+                  "name": "isDir",
+                  "type": "boolean"
+                },
+                {
+                  "name": "size",
+                  "type": "integer"
+                },
+                {
+                  "name": "mtime",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          {
+            "name": "truncated",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "workspace",
       "method": "GET",
       "path": "/v1/workspace",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1632,6 +1989,8 @@
       "method": "POST",
       "path": "/v1/doctor",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -1643,6 +2002,8 @@
       "method": "GET",
       "path": "/v1/sessions/:id",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1896,6 +2257,8 @@
       "method": "DELETE",
       "path": "/v1/sessions/:id",
       "auth": "device",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -1908,6 +2271,8 @@
       "method": "GET",
       "path": "/v1/sessions/:id/history",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2166,6 +2531,8 @@
       "method": "GET",
       "path": "/v1/sessions/:id/marks",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2178,18 +2545,112 @@
       "method": "GET",
       "path": "/v1/sessions/:id/stats",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "消息/工具/用量统计（非 live 由会话文件聚合）"
+      "summary": "消息/工具/用量统计（非 live 由会话文件聚合）",
+      "response": {
+        "fields": [
+          {
+            "name": "stats",
+            "type": "object",
+            "fields": [
+              {
+                "name": "userMessages",
+                "type": "integer"
+              },
+              {
+                "name": "assistantMessages",
+                "type": "integer"
+              },
+              {
+                "name": "toolCalls",
+                "type": "integer"
+              },
+              {
+                "name": "toolResults",
+                "type": "integer"
+              },
+              {
+                "name": "totalMessages",
+                "type": "integer"
+              },
+              {
+                "name": "tokens",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "input",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "output",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "cacheRead",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "cacheWrite",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "total",
+                    "type": "integer"
+                  }
+                ]
+              },
+              {
+                "name": "cost",
+                "type": "number"
+              },
+              {
+                "name": "contextUsage",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "tokens",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "contextWindow",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "percent",
+                    "type": "number"
+                  }
+                ]
+              },
+              {
+                "name": "tokensPerSecond",
+                "type": "number",
+                "nullable": true
+              },
+              {
+                "name": "cacheHitRate",
+                "type": "number",
+                "nullable": true
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "session-entries",
       "method": "GET",
       "path": "/v1/sessions/:id/entries",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin",
         "web",
@@ -2238,18 +2699,132 @@
       "method": "GET",
       "path": "/v1/sessions/:id/state",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "会话状态快照（非 live 读文件/索引，不 spawn）"
+      "summary": "会话状态快照（非 live 读文件/索引，不 spawn）",
+      "response": {
+        "fields": [
+          {
+            "name": "state",
+            "type": "object",
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "firstUserText",
+                "type": "string",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "any",
+                "nullable": true
+              },
+              {
+                "name": "status",
+                "type": "string"
+              },
+              {
+                "name": "ready",
+                "type": "boolean"
+              },
+              {
+                "name": "isStreaming",
+                "type": "boolean"
+              },
+              {
+                "name": "isCompacting",
+                "type": "boolean"
+              },
+              {
+                "name": "sessionFile",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "pid",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "name": "lastActivity",
+                "type": "string"
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "ownerPid",
+                "type": "integer",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "extensions",
+                "type": "object",
+                "required": false,
+                "fields": [
+                  {
+                    "name": "requested",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mode",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "hubExtensions",
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  {
+                    "name": "controllable",
+                    "type": "boolean"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "live",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "session-thinking-get",
       "method": "GET",
       "path": "/v1/sessions/:id/thinking",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2262,6 +2837,8 @@
       "method": "GET",
       "path": "/v1/sessions/:id/events",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2274,6 +2851,8 @@
       "method": "GET",
       "path": "/v1/events",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android",
@@ -2287,6 +2866,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/prompt",
       "auth": "device",
+      "operator": false,
+      "sessionToken": true,
       "clients": [
         "web",
         "android",
@@ -2366,6 +2947,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/follow-up",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2377,6 +2960,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/steer",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2388,6 +2973,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/abort",
       "auth": "device",
+      "operator": false,
+      "sessionToken": true,
       "clients": [
         "web",
         "android"
@@ -2408,6 +2995,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/model",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2440,6 +3029,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/thinking",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2452,6 +3043,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/name",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2480,6 +3073,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/compact",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2500,6 +3095,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/command",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2512,6 +3109,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/lease",
       "auth": "device",
+      "operator": false,
+      "sessionToken": true,
       "clients": [
         "web",
         "android"
@@ -2524,6 +3123,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/auto-compaction",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2535,6 +3136,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/auto-retry",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2546,6 +3149,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/steering-mode",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2557,6 +3162,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/follow-up-mode",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2568,6 +3175,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/ui/:uiId",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2580,6 +3189,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/bridge/:reqId",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2619,6 +3230,8 @@
       "method": "POST",
       "path": "/v1/sessions/:id/queue/clear",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
@@ -2631,53 +3244,351 @@
       "method": "GET",
       "path": "/v1/sessions/:id/queue",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "只读取 hub 影子队列快照 `{steering,followUp,items,version,known}`：不触发 clear、不 spawn、不写 pi；`known:false` = 尚未观测过可信快照（新开/重启后，items=[]/version=0）"
+      "summary": "只读取 hub 影子队列快照 `{steering,followUp,items,version,known}`：不触发 clear、不 spawn、不写 pi；`known:false` = 尚未观测过可信快照（新开/重启后，items=[]/version=0）",
+      "response": {
+        "fields": [
+          {
+            "name": "steering",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "followUp",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "index",
+                  "type": "integer"
+                },
+                {
+                  "name": "text",
+                  "type": "string"
+                },
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "sourceTag",
+                  "type": "object",
+                  "nullable": true,
+                  "fields": [
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string",
+                      "nullable": true
+                    }
+                  ]
+                },
+                {
+                  "name": "locked",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "type": "integer"
+          },
+          {
+            "name": "known",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "session-queue-move",
       "method": "POST",
       "path": "/v1/sessions/:id/queue/move",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "移动/切换排队消息的 kind：请求 `{id?|from:{kind,index}, expectedText?, to:{kind,index?}, expectedVersion?, opId?}`；同 kind 先删后插（to.index 上界=删源后长度，等于删除前长度视为末尾）；跨 kind 省略/为 null 的 `to.index` 按保持原相对位置钳制 `min(fromIndex,目标组长度)`；响应 `{steering,followUp,items,version}`（只增 items/version）；错误 400 invalid_queue_kind/index/move/text、409 queue_conflict（带 error.data.current）、409 queue_entry_not_movable、500 queue_rewrite_failed"
+      "summary": "移动/切换排队消息的 kind：请求 `{id?|from:{kind,index}, expectedText?, to:{kind,index?}, expectedVersion?, opId?}`；同 kind 先删后插（to.index 上界=删源后长度，等于删除前长度视为末尾）；跨 kind 省略/为 null 的 `to.index` 按保持原相对位置钳制 `min(fromIndex,目标组长度)`；响应 `{steering,followUp,items,version}`（只增 items/version）；错误 400 invalid_queue_kind/index/move/text、409 queue_conflict（带 error.data.current）、409 queue_entry_not_movable、500 queue_rewrite_failed",
+      "response": {
+        "fields": [
+          {
+            "name": "steering",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "followUp",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "index",
+                  "type": "integer"
+                },
+                {
+                  "name": "text",
+                  "type": "string"
+                },
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "sourceTag",
+                  "type": "object",
+                  "nullable": true,
+                  "fields": [
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string",
+                      "nullable": true
+                    }
+                  ]
+                },
+                {
+                  "name": "locked",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "type": "integer"
+          }
+        ]
+      }
     },
     {
       "id": "session-queue-remove",
       "method": "POST",
       "path": "/v1/sessions/:id/queue/remove",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "撤回一条排队消息（{id? | kind:\"steering\"|\"followUp\", index}），返回重投后的新队列（只增 items/version）"
+      "summary": "撤回一条排队消息（{id? | kind:\"steering\"|\"followUp\", index}），返回重投后的新队列（只增 items/version）",
+      "response": {
+        "fields": [
+          {
+            "name": "steering",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "followUp",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "index",
+                  "type": "integer"
+                },
+                {
+                  "name": "text",
+                  "type": "string"
+                },
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "sourceTag",
+                  "type": "object",
+                  "nullable": true,
+                  "fields": [
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string",
+                      "nullable": true
+                    }
+                  ]
+                },
+                {
+                  "name": "locked",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "type": "integer"
+          }
+        ]
+      }
     },
     {
       "id": "session-queue-update",
       "method": "POST",
       "path": "/v1/sessions/:id/queue/update",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
       "status": "stable",
-      "summary": "编辑一条排队消息（{id? | kind, index, text}），返回重投后的新队列（只增 items/version）"
+      "summary": "编辑一条排队消息（{id? | kind, index, text}），返回重投后的新队列（只增 items/version）",
+      "response": {
+        "fields": [
+          {
+            "name": "steering",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "followUp",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "items",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "index",
+                  "type": "integer"
+                },
+                {
+                  "name": "text",
+                  "type": "string"
+                },
+                {
+                  "name": "source",
+                  "type": "string"
+                },
+                {
+                  "name": "sourceTag",
+                  "type": "object",
+                  "nullable": true,
+                  "fields": [
+                    {
+                      "name": "source",
+                      "type": "string"
+                    },
+                    {
+                      "name": "kind",
+                      "type": "string",
+                      "nullable": true
+                    }
+                  ]
+                },
+                {
+                  "name": "locked",
+                  "type": "boolean"
+                }
+              ]
+            }
+          },
+          {
+            "name": "version",
+            "type": "integer"
+          }
+        ]
+      }
     },
     {
       "id": "session-retry-abort",
       "method": "POST",
       "path": "/v1/sessions/:id/retry/abort",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "admin"
       ],
@@ -2689,42 +3600,614 @@
       "method": "POST",
       "path": "/v1/sessions/:id/export",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "导出 HTML 到 PI_HUB_UPLOAD_DIR/exports/"
+      "summary": "导出 HTML 到 PI_HUB_UPLOAD_DIR/exports/",
+      "response": {
+        "fields": [
+          {
+            "name": "path",
+            "type": "string"
+          },
+          {
+            "name": "size",
+            "type": "integer"
+          }
+        ]
+      }
     },
     {
       "id": "session-fork",
       "method": "POST",
       "path": "/v1/sessions/:id/fork",
       "auth": "device",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "分叉/克隆分支（锚点优先 entryId；给了锚却解析不出 → 400 fork_anchor_unresolved，不再静默改锚），返回新 session 并广播 session_added"
+      "summary": "分叉/克隆分支（锚点优先 entryId；给了锚却解析不出 → 400 fork_anchor_unresolved，不再静默改锚），返回新 session 并广播 session_added",
+      "response": {
+        "fields": [
+          {
+            "name": "cancelled",
+            "type": "boolean"
+          },
+          {
+            "name": "anchor",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "text",
+            "type": "string",
+            "required": false,
+            "nullable": true
+          },
+          {
+            "name": "session",
+            "type": "object",
+            "required": false,
+            "fields": [
+              {
+                "name": "id",
+                "type": "string"
+              },
+              {
+                "name": "cwd",
+                "type": "string"
+              },
+              {
+                "name": "name",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "firstUserText",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "model",
+                "type": "any",
+                "nullable": true
+              },
+              {
+                "name": "status",
+                "type": "string"
+              },
+              {
+                "name": "ready",
+                "type": "boolean"
+              },
+              {
+                "name": "isStreaming",
+                "type": "boolean"
+              },
+              {
+                "name": "isCompacting",
+                "type": "boolean"
+              },
+              {
+                "name": "sessionFile",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "pid",
+                "type": "integer",
+                "nullable": true
+              },
+              {
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "name": "lastActivity",
+                "type": "string"
+              },
+              {
+                "name": "mode",
+                "type": "string",
+                "required": false
+              },
+              {
+                "name": "ownerPid",
+                "type": "integer",
+                "required": false,
+                "nullable": true
+              },
+              {
+                "name": "extensions",
+                "type": "object",
+                "fields": [
+                  {
+                    "name": "requested",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mode",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "hubExtensions",
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  {
+                    "name": "controllable",
+                    "type": "boolean"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "admin-status",
       "method": "GET",
       "path": "/v1/admin/status",
       "auth": "primary",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web",
         "android"
       ],
       "status": "stable",
-      "summary": "运维卡/重启控制台 + 只读运维面板概览：版本/模式/开关/中断与 live 会话全量明细。**只增**（session-ops-panel-r1 Phase 1）：`service`（{running,pid,startedAt,version,installedVersion,versionSkew,webAssetsVersion,webAssetsSkew,listen,mode,restartable,modeReason,systemd,systemdAt}）、`counts`（{live,working,parked,inactive,revivable}；聚合范围 = 本响应 liveSessions 的 live 会话行，revivable 在当前 live-only 聚合下恒 0，全量 closed/external 聚合留 Phase 2）、`canOperate`；liveSessions[] 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；既有 live 行字段 `preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason`；interrupted[] `resumeSelected/prompt/continueNotified/reason`。鉴权：默认只认主令牌/设备令牌（cookie 403 admin_requires_token）；Q6 主机侧只读开关开启（ops-auth.json readOnlyAdmin=true）后 cookie GET 只读可读（此时 updateHint 置 null、canOperate=false）。"
+      "summary": "运维卡/重启控制台 + 只读运维面板概览：版本/模式/开关/中断与 live 会话全量明细。**只增**（session-ops-panel-r1 Phase 1）：`service`（{running,pid,startedAt,version,installedVersion,versionSkew,webAssetsVersion,webAssetsSkew,listen,mode,restartable,modeReason,systemd,systemdAt}）、`counts`（{live,working,parked,inactive,revivable}；聚合范围 = 本响应 liveSessions 的 live 会话行，revivable 在当前 live-only 聚合下恒 0，全量 closed/external 聚合留 Phase 2）、`canOperate`；liveSessions[] 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；既有 live 行字段 `preview/cwd/pid/liveness/inactive/meaningful/resumeEligible/resumeSkipReason`；interrupted[] `resumeSelected/prompt/continueNotified/reason`。鉴权：默认只认主令牌/设备令牌（cookie 403 admin_requires_token）；Q6 主机侧只读开关开启（ops-auth.json readOnlyAdmin=true）后 cookie GET 只读可读（此时 updateHint 置 null、canOperate=false）。",
+      "response": {
+        "fields": [
+          {
+            "name": "ok",
+            "type": "boolean"
+          },
+          {
+            "name": "version",
+            "type": "string"
+          },
+          {
+            "name": "startedAt",
+            "type": "string"
+          },
+          {
+            "name": "pid",
+            "type": "integer"
+          },
+          {
+            "name": "mode",
+            "type": "string"
+          },
+          {
+            "name": "modeReason",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "canRestart",
+            "type": "boolean"
+          },
+          {
+            "name": "canUpdate",
+            "type": "boolean"
+          },
+          {
+            "name": "updateDisabledReason",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "updateMethod",
+            "type": "string"
+          },
+          {
+            "name": "updateMethodSource",
+            "type": "string"
+          },
+          {
+            "name": "updateHint",
+            "type": "string",
+            "nullable": true
+          },
+          {
+            "name": "resumeAfterRestart",
+            "type": "boolean"
+          },
+          {
+            "name": "restart",
+            "type": "object",
+            "fields": [
+              {
+                "name": "inProgress",
+                "type": "boolean"
+              },
+              {
+                "name": "last",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "state",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "at",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "update",
+            "type": "object",
+            "fields": [
+              {
+                "name": "inProgress",
+                "type": "boolean"
+              },
+              {
+                "name": "last",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "id",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "state",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "at",
+                    "type": "string",
+                    "nullable": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "interrupted",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "sessionId",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "cwd",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "wasStreaming",
+                  "type": "boolean"
+                },
+                {
+                  "name": "at",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "resumed",
+                  "type": "boolean"
+                },
+                {
+                  "name": "continueNotified",
+                  "type": "boolean"
+                },
+                {
+                  "name": "resumeSelected",
+                  "type": "boolean"
+                },
+                {
+                  "name": "prompt",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "reason",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "interruptedSubagents",
+                  "type": "array"
+                },
+                {
+                  "name": "interruptedSubagentsTotal",
+                  "type": "integer"
+                },
+                {
+                  "name": "interruptedSubagentsTruncated",
+                  "type": "boolean"
+                },
+                {
+                  "name": "interruptedSubagentsCapHit",
+                  "type": "boolean"
+                },
+                {
+                  "name": "subagentHandoff",
+                  "type": "object",
+                  "nullable": true
+                }
+              ]
+            }
+          },
+          {
+            "name": "liveSessions",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "title",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "preview",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "cwd",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "pid",
+                  "type": "integer",
+                  "nullable": true
+                },
+                {
+                  "name": "streaming",
+                  "type": "boolean"
+                },
+                {
+                  "name": "liveness",
+                  "type": "string"
+                },
+                {
+                  "name": "inactive",
+                  "type": "boolean"
+                },
+                {
+                  "name": "meaningful",
+                  "type": "boolean"
+                },
+                {
+                  "name": "resumeEligible",
+                  "type": "boolean"
+                },
+                {
+                  "name": "resumeSkipReason",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "presence",
+                  "type": "string"
+                },
+                {
+                  "name": "work",
+                  "type": "string"
+                },
+                {
+                  "name": "owner",
+                  "type": "string"
+                },
+                {
+                  "name": "externalOwnerAlive",
+                  "type": "boolean"
+                },
+                {
+                  "name": "handedOffTo",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "parked",
+                  "type": "boolean"
+                },
+                {
+                  "name": "revivable",
+                  "type": "boolean"
+                },
+                {
+                  "name": "revivableReason",
+                  "type": "string",
+                  "nullable": true
+                },
+                {
+                  "name": "waiting",
+                  "type": "boolean"
+                },
+                {
+                  "name": "expectWakeCount",
+                  "type": "number"
+                }
+              ]
+            }
+          },
+          {
+            "name": "service",
+            "type": "object",
+            "fields": [
+              {
+                "name": "running",
+                "type": "boolean"
+              },
+              {
+                "name": "pid",
+                "type": "integer"
+              },
+              {
+                "name": "startedAt",
+                "type": "string"
+              },
+              {
+                "name": "version",
+                "type": "string"
+              },
+              {
+                "name": "installedVersion",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "versionSkew",
+                "type": "boolean"
+              },
+              {
+                "name": "webAssetsVersion",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "webAssetsSkew",
+                "type": "boolean"
+              },
+              {
+                "name": "listen",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "host",
+                    "type": "string"
+                  },
+                  {
+                    "name": "port",
+                    "type": "integer"
+                  }
+                ]
+              },
+              {
+                "name": "mode",
+                "type": "string"
+              },
+              {
+                "name": "restartable",
+                "type": "boolean"
+              },
+              {
+                "name": "modeReason",
+                "type": "string",
+                "nullable": true
+              },
+              {
+                "name": "systemd",
+                "type": "object",
+                "nullable": true,
+                "fields": [
+                  {
+                    "name": "active",
+                    "type": "boolean"
+                  },
+                  {
+                    "name": "sub",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "mainPid",
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  {
+                    "name": "since",
+                    "type": "string",
+                    "nullable": true
+                  },
+                  {
+                    "name": "nRestarts",
+                    "type": "integer",
+                    "nullable": true
+                  }
+                ]
+              },
+              {
+                "name": "systemdAt",
+                "type": "string",
+                "nullable": true
+              }
+            ]
+          },
+          {
+            "name": "counts",
+            "type": "object",
+            "fields": [
+              {
+                "name": "live",
+                "type": "integer"
+              },
+              {
+                "name": "working",
+                "type": "integer"
+              },
+              {
+                "name": "parked",
+                "type": "integer"
+              },
+              {
+                "name": "inactive",
+                "type": "integer"
+              },
+              {
+                "name": "revivable",
+                "type": "integer"
+              }
+            ]
+          },
+          {
+            "name": "canOperate",
+            "type": "boolean"
+          }
+        ]
+      }
     },
     {
       "id": "admin-settings",
       "method": "POST",
       "path": "/v1/admin/settings",
       "auth": "primary",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
@@ -2736,6 +4219,8 @@
       "method": "POST",
       "path": "/v1/admin/restart",
       "auth": "primary",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "android",
         "cli"
@@ -2748,6 +4233,8 @@
       "method": "GET",
       "path": "/v1/admin/restart/:id",
       "auth": "primary",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
@@ -2759,6 +4246,8 @@
       "method": "POST",
       "path": "/v1/admin/update",
       "auth": "primary",
+      "operator": true,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
@@ -2770,6 +4259,8 @@
       "method": "GET",
       "path": "/v1/admin/update/:id",
       "auth": "primary",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "android"
       ],
@@ -2781,6 +4272,8 @@
       "method": "GET",
       "path": "/v1/admin/diagnostics",
       "auth": "primary",
+      "operator": false,
+      "sessionToken": false,
       "clients": [
         "web"
       ],
@@ -2792,6 +4285,7 @@
     {
       "id": "agent_end",
       "type": "agent_end",
+      "scope": "session",
       "clients": [],
       "status": "stable",
       "summary": "一次底层 run 结束（可能还有重试/压缩）",
@@ -2809,6 +4303,7 @@
     {
       "id": "assistant_message",
       "type": "assistant_message",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -2926,6 +4421,7 @@
     {
       "id": "assistant_start",
       "type": "assistant_start",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -2959,6 +4455,7 @@
     {
       "id": "closed",
       "type": "closed",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -2979,6 +4476,7 @@
     {
       "id": "compaction_end",
       "type": "compaction_end",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -3023,6 +4521,7 @@
     {
       "id": "entry_appended",
       "type": "entry_appended",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -3042,6 +4541,7 @@
     {
       "id": "error",
       "type": "error",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -3062,6 +4562,7 @@
     {
       "id": "extension_error",
       "type": "extension_error",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -3092,6 +4593,7 @@
     {
       "id": "forked",
       "type": "forked",
+      "scope": "session",
       "clients": [
         "web"
       ],
@@ -3185,6 +4687,7 @@
     {
       "id": "gap",
       "type": "gap",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -3221,6 +4724,7 @@
     {
       "id": "heartbeat",
       "type": "heartbeat",
+      "scope": "both",
       "clients": [
         "android"
       ],
@@ -3240,6 +4744,7 @@
     {
       "id": "live",
       "type": "live",
+      "scope": "both",
       "clients": [
         "web",
         "android"
@@ -3269,6 +4774,7 @@
     {
       "id": "queue",
       "type": "queue",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -3354,6 +4860,7 @@
     {
       "id": "ready",
       "type": "ready",
+      "scope": "session",
       "clients": [
         "web"
       ],
@@ -3443,6 +4950,7 @@
     {
       "id": "retry",
       "type": "retry",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -3476,6 +4984,7 @@
     {
       "id": "retry_end",
       "type": "retry_end",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -3500,6 +5009,7 @@
     {
       "id": "live_sessions",
       "type": "live_sessions",
+      "scope": "both",
       "clients": [
         "web",
         "android"
@@ -3579,6 +5089,7 @@
     {
       "id": "session_live",
       "type": "session_live",
+      "scope": "both",
       "clients": [
         "web",
         "android"
@@ -3657,6 +5168,7 @@
     {
       "id": "session_added",
       "type": "session_added",
+      "scope": "both",
       "clients": [
         "web",
         "android"
@@ -3852,6 +5364,7 @@
     {
       "id": "session_renamed",
       "type": "session_renamed",
+      "scope": "both",
       "clients": [
         "web",
         "android"
@@ -3873,6 +5386,7 @@
     {
       "id": "session_deleted",
       "type": "session_deleted",
+      "scope": "both",
       "clients": [
         "web",
         "android"
@@ -3897,6 +5411,7 @@
     {
       "id": "settled",
       "type": "settled",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -3921,6 +5436,7 @@
     {
       "id": "status",
       "type": "status",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -3964,6 +5480,7 @@
     {
       "id": "summarization_retry",
       "type": "summarization_retry",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -4013,6 +5530,7 @@
     {
       "id": "text_delta",
       "type": "text_delta",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4051,6 +5569,7 @@
     {
       "id": "text_end",
       "type": "text_end",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4089,6 +5608,7 @@
     {
       "id": "thinking_delta",
       "type": "thinking_delta",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4127,6 +5647,7 @@
     {
       "id": "thinking_end",
       "type": "thinking_end",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4165,6 +5686,7 @@
     {
       "id": "thinking_level",
       "type": "thinking_level",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -4184,6 +5706,7 @@
     {
       "id": "tool_call",
       "type": "tool_call",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4225,6 +5748,7 @@
     {
       "id": "tool_end",
       "type": "tool_end",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4280,6 +5804,7 @@
     {
       "id": "tool_progress",
       "type": "tool_progress",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4325,6 +5850,7 @@
     {
       "id": "tool_start",
       "type": "tool_start",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4366,6 +5892,7 @@
     {
       "id": "turn_end",
       "type": "turn_end",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4436,6 +5963,7 @@
     {
       "id": "ui_notify",
       "type": "ui_notify",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4514,6 +6042,7 @@
     {
       "id": "bridge_request",
       "type": "bridge_request",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4556,6 +6085,7 @@
     {
       "id": "bridge_resolved",
       "type": "bridge_resolved",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4580,6 +6110,7 @@
     {
       "id": "ui_request",
       "type": "ui_request",
+      "scope": "session",
       "clients": [
         "web",
         "android"
@@ -4637,6 +6168,7 @@
     {
       "id": "usage",
       "type": "usage",
+      "scope": "session",
       "clients": [
         "android"
       ],
@@ -4700,6 +6232,7 @@
     {
       "id": "user_message",
       "type": "user_message",
+      "scope": "session",
       "clients": [
         "web",
         "android"
