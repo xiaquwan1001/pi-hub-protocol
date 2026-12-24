@@ -226,6 +226,16 @@ export function validate(doc = contract) {
         fail.push(`事件 ${ev.id ?? "?"} 的 scope 非法：${JSON.stringify(ev.scope)}（允许 ${SCOPE_VALUES.join("/")}）`);
       }
     }
+    if (doc.errorEnvelope !== undefined) {
+      const ee = doc.errorEnvelope;
+      if (ee === null || typeof ee !== "object" || Array.isArray(ee)) {
+        fail.push("契约 errorEnvelope 不是对象");
+      } else if (!Array.isArray(ee.fields) || ee.fields.length === 0) {
+        fail.push("契约 errorEnvelope.fields 必须是非空数组");
+      } else if (ee.wrapper !== "error") {
+        fail.push(`契约 errorEnvelope.wrapper 非法：${JSON.stringify(ee.wrapper)}（应为 "error"）`);
+      }
+    }
     checkList(fail, "errors", doc.errors, {
       uniqueKey: "code",
       statusValues: Object.freeze(["stable", "legacy"]),

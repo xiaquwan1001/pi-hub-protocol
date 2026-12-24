@@ -63,7 +63,7 @@ export const REQUIRED_ENDPOINT_SCHEMA = Object.freeze([
   // client-audit 04 E1：高流量且两端实际读取的 13 条端点补 response.fields（字段面不许再缺席）。
   { id: "session-state", request: false, response: true, why: "client-audit 04 E1：会话状态快照（state/live）" },
   { id: "session-stats", request: false, response: true, why: "client-audit 04 E1：消息/工具/用量统计（stats）" },
-  { id: "sessions-create", request: false, response: true, why: "client-audit 04 E1：建会话响应（session/boot/extensions）" },
+  { id: "sessions-create", request: true, response: true, why: "client-audit 04 E1/E9：建会话请求（含 clientRequestId 幂等键）与响应（session/boot/extensions）" },
   { id: "admin-status", request: false, response: true, why: "client-audit 04 E1：运维状态（service/counts/liveSessions）" },
   { id: "session-queue-get", request: false, response: true, why: "client-audit 04 E1：队列快照（steering/followUp/items/version/known）" },
   { id: "session-queue-move", request: false, response: true, why: "client-audit 04 E1：队列改序响应（items/version）" },
@@ -228,6 +228,36 @@ export function validateContractSchema(doc) {
         problems.push(`事件 ${type}.fields 缺 type:string 字段（data.type 判别字段）`);
       } else if (typeField.required === false || typeField.nullable === true) {
         problems.push(`事件 ${type}.fields 的 type 字段必须 required 且非 nullable`);
+      }
+    }
+  }
+  // 通用错误封装（client-audit 04 E8）：顶层 `errorEnvelope` 的字段面与重试语义（可选：缺省由 check-protocol 判 FAIL；
+  // 有则结构必须合法，字段类型口径与 events/endpoints 的 fields 同源）。
+  if (doc.errorEnvelope !== undefined) {
+    const ee = doc.errorEnvelope;
+    if (!isPlainObject(ee)) {
+      problems.push("契约 errorEnvelope 不是对象");
+    } else {
+      for (const k of Object.keys(ee)) if (!["wrapper", "fields", "retry"].includes(k)) problems.push(`契约 errorEnvelope 有未知键 ${k}`);
+      if (ee.wrapper !== "error") problems.push(`契约 errorEnvelope.wrapper 必须是 "error"：${JSON.stringify(ee.wrapper)}`);
+      if (!Array.isArray(ee.fields) || ee.fields.length === 0) {
+        problems.push("契约 errorEnvelope.fields 必须是非空数组");
+      } else {
+        validateFieldList(ee.fields, "契约 errorEnvelope.fields", problems);
+      }
+      if (ee.retry !== undefined) {
+        if (!isPlainObject(ee.retry)) problems.push("契约 errorEnvelope.retry 不是对象");
+        else {
+          for (const k of Object.keys(ee.retry)) {
+            if (!["retryableField", "retryAfterField", "retryableStatuses", "defaultRetryAfterMs", "header"].includes(k)) {
+              problems.push(`契约 errorEnvelope.retry 有未知键 ${k}`);
+            }
+          }
+          if (typeof ee.retry.defaultRetryAfterMs !== "number" || !(ee.retry.defaultRetryAfterMs > 0)) {
+            problems.push("契约 errorEnvelope.retry.defaultRetryAfterMs 必须是正数");
+          }
+          if (typeof ee.retry.header !== "string" || !ee.retry.header) problems.push("契约 errorEnvelope.retry.header 必须是非空字符串");
+        }
       }
     }
   }

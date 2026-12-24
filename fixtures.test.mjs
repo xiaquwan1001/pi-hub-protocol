@@ -225,6 +225,31 @@ if (SELFTEST) {
       }),
     );
     expectRed("端点样本 exists 类型不符（boolean→integer）", badExists, "endpoints/workspaces.json response.workspaces[0].exists 类型不符");
+    // client-audit 04 E7/E8/E9：能力协商 / 错误封装 / 幂等键样本阴控
+    const badCaps = run(
+      mutateEndpoint("health", (doc) => {
+        delete doc.response.capabilities;
+      }),
+    );
+    expectRed("health 样本缺 capabilities", badCaps, "endpoints/health.json response.capabilities 缺必填字段");
+    const badCapsType = run(
+      mutateEndpoint("health", (doc) => {
+        doc.response.capabilities = "queue-rewrite";
+      }),
+    );
+    expectRed("health 样本 capabilities 类型不符（array→string）", badCapsType, "endpoints/health.json response.capabilities 类型不符");
+    const badSessionsCreateReq = run(
+      mutateEndpoint("sessions-create", (doc) => {
+        delete doc.request;
+      }),
+    );
+    expectRed("sessions-create 样本缺 request（clientRequestId 契约面）", badSessionsCreateReq, "endpoints/sessions-create.json 缺 request");
+    const badClientMessageId = run(
+      mutateEndpoint("session-prompt", (doc) => {
+        doc.request.zz_undeclared = "x";
+      }),
+    );
+    expectRed("session-prompt 样本 request 有未声明键", badClientMessageId, "endpoints/session-prompt.json request.zz_undeclared 契约未声明");
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -500,6 +525,33 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
   if (!wsRows.some((r) => r?.exists === true)) problems.push("workspaces.json 缺 exists:true 行");
   if (!wsRows.some((r) => r?.exists === false)) problems.push("workspaces.json 缺 exists:false 负向样本");
   ok("端点半样本含 cwdExists:false / exists:false 负向样本（client-audit 04 D3/D4）", problems.length === 0, problems.join("；"));
+}
+
+// ---------- 10) 能力协商 / 错误封装 / 幂等键 / 全局流游标样本（client-audit 04 E4/E5/E7/E8/E9） ----------
+{
+  const problems = [];
+  const { doc: hDoc, err: hErr } = readJson(path.join(epDir, "health.json"));
+  if (!hDoc) problems.push(`不是合法 JSON：${hErr ?? ""}`);
+  const caps = hDoc?.response?.capabilities;
+  const declaredCaps = contract.connection?.negotiation?.capabilities ?? [];
+  if (!Array.isArray(caps) || caps.length === 0) problems.push("health.json response.capabilities 缺非空数组");
+  else {
+    for (const c of caps) if (!declaredCaps.includes(c)) problems.push(`health.json capabilities 含契约未声明能力 ${JSON.stringify(c)}`);
+    for (const c of declaredCaps) if (!caps.includes(c)) problems.push(`health.json capabilities 缺契约声明能力 ${JSON.stringify(c)}`);
+  }
+  const { doc: scDoc } = readJson(path.join(epDir, "sessions-create.json"));
+  if (typeof scDoc?.request?.clientRequestId !== "string") problems.push("sessions-create.json request 缺 clientRequestId 字符串样本");
+  const { doc: spDoc } = readJson(path.join(epDir, "session-prompt.json"));
+  if (typeof spDoc?.request?.clientMessageId !== "string") problems.push("session-prompt.json request 缺 clientMessageId 字符串样本");
+  const { doc: liveDoc } = readJson(path.join(sseDir, "live.json"));
+  if (typeof liveDoc?.data?.sessionsDigest !== "string" || !/^[0-9a-f]{16,64}$/.test(liveDoc.data.sessionsDigest)) {
+    problems.push("sse/live.json 缺 sessionsDigest（全局流轻量游标样本，16-64 位小写 hex）");
+  }
+  ok(
+    "能力协商/幂等键/全局流游标样本齐备（health.capabilities / clientRequestId / clientMessageId / live.sessionsDigest）",
+    problems.length === 0,
+    problems.join("；"),
+  );
 }
 
 console.log(

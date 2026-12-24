@@ -349,6 +349,78 @@ ok(
 );
 ok("坏样本跑完真契约 schema 仍绿（dispatch-r15）", validateContractSchema(contract).length === 0);
 
+// ---------- h) client-audit 04 E4/E5/E7/E8/E9：能力协商 / 错误封装 / 幂等键 / 全局流游标 ----------
+const healthCaps = endpoint("health")?.response?.fields?.find((f) => f.name === "capabilities");
+ok(
+  "health.response.fields 声明 capabilities: string[]",
+  healthCaps?.type === "array" && healthCaps.items?.type === "string",
+  JSON.stringify(healthCaps ?? null),
+);
+ok(
+  "connection.negotiation：capabilitiesField=capabilities + 非空能力清单",
+  contract.connection?.negotiation?.capabilitiesField === "capabilities" &&
+    Array.isArray(contract.connection?.negotiation?.capabilities) &&
+    contract.connection.negotiation.capabilities.length > 0 &&
+    contract.connection.negotiation.capabilities.every((c) => typeof c === "string" && c.length > 0),
+  JSON.stringify(contract.connection?.negotiation ?? null),
+);
+ok(
+  "connection.stream.resume.header = last-event-id（E5）",
+  contract.connection?.stream?.resume?.header === "last-event-id",
+  JSON.stringify(contract.connection?.stream?.resume ?? null),
+);
+const globalStream = contract.connection?.globalStream ?? {};
+const liveEvent = events().find((e) => e.type === "live");
+ok(
+  "connection.globalStream：endpointId=global-events / replay=false / seq=false / cursorField 在 live 字段里（E4）",
+  globalStream.endpointId === "global-events" &&
+    globalStream.replay === false &&
+    globalStream.seq === false &&
+    typeof globalStream.cursorField === "string" &&
+    liveEvent?.fields?.some((f) => f.name === globalStream.cursorField) === true,
+  JSON.stringify(globalStream),
+);
+ok(
+  "顶层 errorEnvelope 声明 error:{code,message,hint?,data?,retryable?,retryAfterMs?}（E8）",
+  contract.errorEnvelope?.wrapper === "error" &&
+    ["code", "message", "hint", "data", "retryable", "retryAfterMs"].every((n) =>
+      contract.errorEnvelope.fields?.some((f) => f.name === n),
+    ),
+  JSON.stringify(contract.errorEnvelope ?? null),
+);
+ok(
+  "errorEnvelope.retry：429/5xx 可重试 + 默认 5000ms + retry-after 头",
+  contract.errorEnvelope?.retry?.defaultRetryAfterMs === 5000 &&
+    contract.errorEnvelope?.retry?.header === "retry-after" &&
+    JSON.stringify(contract.errorEnvelope?.retry?.retryableStatuses) === JSON.stringify([429, "5xx"]),
+  JSON.stringify(contract.errorEnvelope?.retry ?? null),
+);
+ok(
+  "幂等键进契约：sessions-create.request.clientRequestId + session-prompt.request.clientMessageId（E9）",
+  endpoint("sessions-create")?.request?.fields?.some((f) => f.name === "clientRequestId") === true &&
+    endpoint("session-prompt")?.request?.fields?.some((f) => f.name === "clientMessageId") === true,
+);
+ok(
+  "坏样本：errorEnvelope.wrapper 非法 → schema 校验红",
+  schemaBad((d) => {
+    d.errorEnvelope.wrapper = "err";
+  }).some((p) => p.includes("errorEnvelope.wrapper")),
+);
+ok(
+  "坏样本：删掉 sessions-create.request → schema 校验红",
+  schemaBad((d) => {
+    delete d.endpoints.find((e) => e.id === "sessions-create").request;
+  }).some((p) => p.includes("端点 sessions-create 缺 request.fields")),
+);
+ok(
+  "坏样本：errorEnvelope 不是对象 → validate() 红",
+  (() => {
+    const doc = structuredClone(contract);
+    doc.errorEnvelope = "oops";
+    return validate(doc).ok === false;
+  })(),
+);
+
 // ---------- d) 夹具（decouple-r3 P）：覆盖 100% + 帧归属 + 错误码样本 ----------
 const fixturesTest = fileURLToPath(new URL("./fixtures.test.mjs", import.meta.url));
 const fx = spawnSync(process.execPath, [fixturesTest], { encoding: "utf8" });

@@ -1,8 +1,18 @@
 {
-  "why": "GET /v1/health 成功响应（TLS 开启分支：tls 的 fingerprint256/subject/validTo/selfSigned 都在）",
+  "why": "GET /v1/health 成功响应（TLS 开启分支：tls 的 fingerprint256/subject/validTo/selfSigned 都在；capabilities = 服务端能力协商清单）",
   "response": {
     "ok": true,
     "protocolVersion": 1,
+    "capabilities": [
+      "queue-rewrite",
+      "bridge-answer",
+      "session-inactive",
+      "global-sse",
+      "handoff",
+      "session-create-idempotency",
+      "prompt-idempotency",
+      "error-retry"
+    ],
     "version": "0.56.0",
     "installedVersion": "0.56.0",
     "versionSkew": false,

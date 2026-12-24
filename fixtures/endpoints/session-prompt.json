@@ -9,7 +9,8 @@
         "mimeType": "image/png"
       }
     ],
-    "streamingBehavior": "steer"
+    "streamingBehavior": "steer",
+    "clientMessageId": "msg-5c2e9a10"
   },
   "response": {
     "disposition": "started",

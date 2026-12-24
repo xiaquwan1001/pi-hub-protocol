@@ -8,6 +8,7 @@
       "contentType": "text/event-stream; charset=utf-8",
       "resume": {
         "param": "since",
+        "header": "last-event-id",
         "dedupe": "seq",
         "namespace": "epoch",
         "boundaryFrame": "live"
@@ -35,12 +36,75 @@
         ]
       }
     },
+    "globalStream": {
+      "endpointId": "global-events",
+      "replay": false,
+      "seq": false,
+      "boundaryFrame": "live",
+      "snapshotFrame": "live_sessions",
+      "cursorField": "sessionsDigest"
+    },
     "negotiation": {
       "healthEndpointId": "health",
       "field": "protocolVersion",
+      "capabilitiesField": "capabilities",
+      "capabilities": [
+        "queue-rewrite",
+        "bridge-answer",
+        "session-inactive",
+        "global-sse",
+        "handoff",
+        "session-create-idempotency",
+        "prompt-idempotency",
+        "error-retry"
+      ],
       "compatible": [
         1
       ]
+    }
+  },
+  "errorEnvelope": {
+    "wrapper": "error",
+    "fields": [
+      {
+        "name": "code",
+        "type": "string",
+        "nullable": true
+      },
+      {
+        "name": "message",
+        "type": "string"
+      },
+      {
+        "name": "hint",
+        "type": "string",
+        "required": false
+      },
+      {
+        "name": "data",
+        "type": "any",
+        "required": false
+      },
+      {
+        "name": "retryable",
+        "type": "boolean",
+        "required": false
+      },
+      {
+        "name": "retryAfterMs",
+        "type": "number",
+        "required": false
+      }
+    ],
+    "retry": {
+      "retryableField": "retryable",
+      "retryAfterField": "retryAfterMs",
+      "retryableStatuses": [
+        429,
+        "5xx"
+      ],
+      "defaultRetryAfterMs": 5000,
+      "header": "retry-after"
     }
   },
   "endpoints": [
@@ -57,7 +121,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "探活 + 版本 + 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）",
+      "summary": "探活 + 版本 + 能力协商（`capabilities`）+ 监听地址 + 存活会话上限 + TLS 指纹；只增 parkedLive/autoStatus（pi-auto 联动诊断）",
       "response": {
         "fields": [
           {
@@ -67,6 +131,13 @@
           {
             "name": "protocolVersion",
             "type": "integer"
+          },
+          {
+            "name": "capabilities",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           {
             "name": "version",
@@ -1045,6 +1116,44 @@
       ],
       "status": "stable",
       "summary": "建/续会话 {cwd,id?,name?,model?,boot?,clientRequestId?,extensions?}（model=provider/id 只在新会话生效；boot:true 只加 PI_HUB_BOOT=1；extensions 只影响新 spawn：严格 `\"all\"`/`\"none\"`，非法值 400 invalid_session；`\"none\"` = `--no-extensions` 但**仍加载 hub 自带** hub-tree/hub-sudo-gate（不加载 better-custom-provider/用户扩展），`\"all\"` = 同 env 默认 all；缺省保持进程 env PI_HUB_EXTENSIONS 旧口径；响应只增顶层 `extensions:{requested,mode,hubExtensions,controllable}` 回显实际生效值：已 live 复用回该会话实际 mode，attach（桌面持有、不 spawn）诚实回 controllable:false/mode:null；新会话广播 session_added；clientRequestId=新建会话幂等键：同 auth+key 60s 内重复/并发只建一次并返回同一 session，不带 id 时生效，失败不缓存）",
+      "request": {
+        "fields": [
+          {
+            "name": "cwd",
+            "type": "string"
+          },
+          {
+            "name": "id",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "model",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "boot",
+            "type": "boolean",
+            "required": false
+          },
+          {
+            "name": "clientRequestId",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "extensions",
+            "type": "string",
+            "required": false
+          }
+        ]
+      },
       "response": {
         "fields": [
           {
@@ -2859,7 +2968,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "**全局 SSE**（dispatch-r13 U4，只增端点）：不依附任何会话、不 spawn；鉴权 / 心跳（`: ping` + `heartbeat`）/ 关闭清理与 `/v1/sessions/:id/events` 同口径。连接建立先发 `live` 边界帧（无 `since`/`epoch`=null）与一帧 `live_sessions` 全量快照，之后只推全局帧 `session_live` / `live_sessions` / `session_added` / `session_deleted`（与 per-session SSE 的旧客户端兼容并行广播）；**无 replay、无 seq、无 `id:` 行**（不占任何会话的 seq 环形缓冲）"
+      "summary": "**全局 SSE**（dispatch-r13 U4，只增端点）：不依附任何会话、不 spawn；鉴权 / 心跳（`: ping` + `heartbeat`）/ 关闭清理与 `/v1/sessions/:id/events` 同口径。连接建立先发 `live` 边界帧（无 `since`/`epoch`=null，带轻量游标 `sessionsDigest` = 当前 live 会话摘要 sha256）与一帧 `live_sessions` 全量快照，之后只推全局帧 `session_live` / `live_sessions` / `session_added` / `session_renamed` / `session_deleted`（与 per-session SSE 的旧客户端兼容并行广播）；**无 replay、无 seq、无 `id:` 行**（不占任何会话的 seq 环形缓冲）；`sessionsDigest` 不一致时客户端重拉 `/v1/sessions?live=1` 或列表页对账"
     },
     {
       "id": "session-prompt",
@@ -2874,7 +2983,7 @@
         "cli"
       ],
       "status": "stable",
-      "summary": "投一条 prompt（attach 模式转信箱回 202）",
+      "summary": "投一条 prompt（attach 模式转信箱回 202）。只增可选 `clientMessageId` 短窗幂等键（client-audit 04 E9，10 min）：同 `(鉴权主体, sessionId, clientMessageId)` 在窗口内顺序/并发重复只投递一次并返回首次的同一响应（同 status/body，不重复投递/排队/记首条标题）；不同 id 各自生效；失败不缓存可重试；不带该字段行为与旧版一致",
       "request": {
         "fields": [
           {
@@ -2907,6 +3016,11 @@
           },
           {
             "name": "streamingBehavior",
+            "type": "string",
+            "required": false
+          },
+          {
+            "name": "clientMessageId",
             "type": "string",
             "required": false
           }
@@ -4750,7 +4864,7 @@
         "android"
       ],
       "status": "stable",
-      "summary": "连接建立/重连后的边界帧：无 `id:` 行、不占 seq；**data `live` 是权威边界**（`: live` 注释仅 legacy 兼容）；`epoch` 变化表示服务端换了 seq 命名空间（重启/会话重建），客户端须把游标归零",
+      "summary": "连接建立/重连后的边界帧：无 `id:` 行、不占 seq；**data `live` 是权威边界**（`: live` 注释仅 legacy 兼容）；`epoch` 变化表示服务端换了 seq 命名空间（重启/会话重建），客户端须把游标归零；全局流 `/v1/events` 的 `live` 边界另带只增可选 `sessionsDigest`（live 会话摘要 sha256，连接 `globalStream.cursorField` 指向它；无 replay 的轻量对账游标）",
       "fields": [
         {
           "name": "type",
@@ -4768,6 +4882,11 @@
           "name": "epoch",
           "type": "string",
           "nullable": true
+        },
+        {
+          "name": "sessionsDigest",
+          "type": "string",
+          "required": false
         }
       ]
     },
