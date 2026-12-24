@@ -19,7 +19,7 @@
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { contract, endpoints, endpointsByClient, endpoint, endpointPath, events, eventTypes, errors, errorCodes, validate, ENDPOINTS_BY_ID, PROTOCOL_VERSION } from "./index.mjs";
-import { validateContractSchema } from "./bin/schema.mjs";
+import { validateContractSchema, validateSharedConstants } from "./bin/schema.mjs";
 
 let bad = 0;
 const ok = (name, cond, detail = "") => {
@@ -419,6 +419,59 @@ ok(
     doc.errorEnvelope = "oops";
     return validate(doc).ok === false;
   })(),
+);
+
+// ---------- i) 跨端共享常量（client-audit 02 R2 §6 P0/P1）：顶层 shared 值域 + 正阴控 ----------
+const shared = contract.shared;
+ok(
+  "contract.shared 冻结口径值（图片 1568/82、附件 5/4/32MiB、搜索补拉 5/400/2/100/250、工作区 7/30）",
+  shared?.image?.maxEdge === 1568 &&
+    shared?.image?.quality === 82 &&
+    shared?.attachments?.max === 5 &&
+    shared?.attachments?.maxImages === 4 &&
+    shared?.attachments?.maxBytes === 32 * 1024 * 1024 &&
+    shared?.search?.backfill?.maxPages === 5 &&
+    shared?.search?.backfill?.maxRows === 400 &&
+    shared?.search?.backfill?.zeroStreak === 2 &&
+    shared?.search?.backfill?.pageSize === 100 &&
+    shared?.search?.backfill?.debounceMs === 250 &&
+    JSON.stringify(shared?.workspace?.tierDays) === JSON.stringify([7, 30]),
+  JSON.stringify(shared ?? null),
+);
+ok("真契约 shared 值域校验（validateSharedConstants）绿", validateSharedConstants(contract).length === 0);
+const sharedBad = (mutate) => {
+  const doc = structuredClone(contract);
+  mutate(doc);
+  return validateSharedConstants(doc);
+};
+const mustSharedFail = (name, mutate, needle) => {
+  const problems = sharedBad(mutate);
+  ok(`坏样本 shared：${name} → 校验红`, problems.length > 0 && problems.some((p) => p.includes(needle)), problems.join("；"));
+};
+mustSharedFail("缺顶层 shared", (d) => { delete d.shared; }, "缺顶层 shared");
+mustSharedFail("shared.image.maxEdge 越界", (d) => { d.shared.image.maxEdge = 0; }, "shared.image.maxEdge");
+mustSharedFail("shared.image.quality 越界", (d) => { d.shared.image.quality = 101; }, "shared.image.quality");
+mustSharedFail("shared.attachments.maxBytes 缺失", (d) => { delete d.shared.attachments.maxBytes; }, "shared.attachments.maxBytes");
+mustSharedFail("shared.attachments.maxImages 大于 max", (d) => { d.shared.attachments.maxImages = 9; }, "maxImages 不得大于 max");
+mustSharedFail("shared.search.backfill.debounceMs 负数", (d) => { d.shared.search.backfill.debounceMs = -1; }, "debounceMs");
+mustSharedFail("shared.workspace.tierDays 非递增", (d) => { d.shared.workspace.tierDays = [30, 7]; }, "tierDays");
+mustSharedFail("shared 未知段", (d) => { d.shared.theme = { accent: "#fff" }; }, "未知段 theme");
+mustSharedFail("shared.image 未知键", (d) => { d.shared.image.width = 1; }, "未知键 width");
+ok(
+  "validate() 也校验 shared：删 shared 顶层 → 红",
+  (() => {
+    const doc = structuredClone(contract);
+    delete doc.shared;
+    return validate(doc).fail.some((f) => f.includes("shared"));
+  })(),
+);
+ok("坏样本跑完真契约 shared 仍绿", validateSharedConstants(contract).length === 0);
+const genSelftestFile = fileURLToPath(new URL("./bin/gen.mjs", import.meta.url));
+const genSelftest = spawnSync(process.execPath, [genSelftestFile, "--selftest"], { encoding: "utf8" });
+ok(
+  "bin/gen.mjs --selftest rc=0（篡改共享常量/生成物必红 + 缺常量 rc=2）",
+  genSelftest.status === 0,
+  `${genSelftest.stdout ?? ""}${genSelftest.stderr ?? ""}`.trim().split("\n").slice(-3).join(" | "),
 );
 
 // ---------- d) 夹具（decouple-r3 P）：覆盖 100% + 帧归属 + 错误码样本 ----------

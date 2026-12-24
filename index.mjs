@@ -9,6 +9,7 @@
  * 浏览器端不适用（浏览器读不到 `node:fs`）：见 README。
  */
 import { readFileSync } from "node:fs";
+import { validateSharedConstants } from "./bin/schema.mjs";
 
 /** 契约文件位置：相对本模块，不依赖 cwd。 */
 const CONTRACT_URL = new URL("./endpoints.json", import.meta.url);
@@ -191,6 +192,7 @@ export function validate(doc = contract) {
     if (!Number.isInteger(doc.protocolVersion) || doc.protocolVersion < 1) {
       fail.push(`protocolVersion 必须是正整数：${JSON.stringify(doc.protocolVersion)}`);
     }
+    fail.push(...validateSharedConstants(doc));
     checkList(fail, "endpoints", doc.endpoints, {
       uniqueKey: "id",
       statusValues: STATUS_VALUES,

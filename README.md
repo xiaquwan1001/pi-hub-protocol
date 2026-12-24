@@ -42,9 +42,9 @@ const { ok, fail } = validate();                   // 契约自检，不抛
 本包是 **Node 侧**（用 `node:fs` 读盘），不能直接进浏览器。浏览器/打包器与安卓改用生成物（由本包生成器 `bin/gen.mjs` 生成，**勿手改**）：
 
 - `pi-hub-web/protocol.generated.js`（独立仓 `pi-hub-web`，纯 ESM、无 `node:` import）：
-  `PROTOCOL_VERSION` / `CONNECTION` / `EVENT_TYPES` / `ERROR_CODES` / `EVENT_FIELDS` / `ENDPOINT_FIELDS` / `ENDPOINTS`。
+  `PROTOCOL_VERSION` / `CONNECTION` / `SHARED` / `EVENT_TYPES` / `ERROR_CODES` / `EVENT_FIELDS` / `ENDPOINT_FIELDS` / `ENDPOINTS`。
 - 安卓 `pi-hub-android/app/src/main/java/dev/pi/hub/ProtocolGenerated.kt`（`object ProtocolGenerated`，含
-  `ProtoField` / `EndpointFields` / `EVENT_FIELDS` / `ENDPOINT_FIELDS` / `ENDPOINT_PATHS`）+ 夹具快照
+  `Shared` / `ProtoField` / `EndpointFields` / `EVENT_FIELDS` / `ENDPOINT_FIELDS` / `ENDPOINT_PATHS`）+ 夹具快照
   `app/src/test/resources/protocol-fixtures.json`。
 - 两者与契约的一致性由 `node bin/gen.mjs --check`（包内 bin 名 `pi-hub-protocol-gen`）逐字节核对
   （0=同步 / 1=漂移 / 77=侧仓缺席）。服务端 `pi-hub-server/scripts/gen-protocol.mjs` 只是转发壳。
@@ -66,6 +66,17 @@ const { ok, fail } = validate();                   // 契约自检，不抛
   与契约一致性由 `node bin/gen.mjs --check` 逐字节核对；`../pi-hub-server/scripts/check-protocol.mjs` 另核结构与漂移。
 - 契约 diff（`bin/diff.mjs`）：字段路径新增 = 只增；同路径 `type`/`required`/`nullable` 改了或字段/整段 schema
   被删 = 破坏（`protocolVersion` 必须 +1）。
+
+## 跨端共享常量与 i18n 公共键（client-audit 02 R2）
+
+- **共享常量**：`endpoints.json#shared` 是两端同口径业务常量的单一真源（值域由 `bin/schema.mjs#validateSharedConstants` 校验）：
+  `image.maxEdge=1568` / `image.quality=82`；`attachments.max=5` / `maxImages=4` / `maxBytes=32MiB`；
+  `search.backfill.{maxPages:5,maxRows:400,zeroStreak:2,pageSize:100,debounceMs:250}`；`workspace.tierDays=[7,30]`。
+  生成器把它落到 web `SHARED` 与安卓 `ProtocolGenerated.Shared`，两端业务模块只引用生成常量，不再各自写死数字。
+  `node bin/gen.mjs --check` 守漂移；`--selftest` 是正/阴控（篡改契约或生成物里的共享常量必红、缺常量 rc=2）。
+- **i18n 公共键目录**：`fixtures/i18n/common.zh-CN.json` / `common.en.json` 收两端同名同值且语义相同的公共键
+  （当前 172 键；`subagent.badge` / `subagent.back` 等 UI 适配差异键留在各端本地）。两端键表必须包含这些键且与真源逐字一致：
+  `node bin/check-i18n-common.mjs --check`（`--selftest` 注入坏样本：改值/缺键必红）；服务端 `scripts/gate.sh --fast` 已接入。
 
 ## 夹具（`fixtures/`）
 
@@ -98,6 +109,9 @@ fixtures/endpoints/<id>.json      {"why":"...","request":{...},"response":{...}}
 node test.mjs                                      # 契约静态合法性 + 包形状 + 夹具
 node fixtures.test.mjs --selftest                  # 夹具覆盖/字段 schema（含坏样本阴控）
 node bin/gen.mjs --check                           # 生成物 + 两份 protocol.lock.json 逐字节同步
+node bin/gen.mjs --selftest                        # 共享常量正/阴控（篡改/缺键必红）
+node bin/check-i18n-common.mjs --check             # i18n 公共键目录 ↔ 两端键表逐字一致
+node bin/check-i18n-common.mjs --selftest          # i18n 公共键阴控（改值/缺键必红）
 node diff.test.mjs                                 # 契约 diff 规则（只增/破坏）
 ../pi-hub-server/scripts/check-protocol.mjs --root .. --strict --selftest   # 三方消费对照
 ../pi-hub-server/scripts/check-compat.mjs          # 跨仓兼容矩阵 C1..C10

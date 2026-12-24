@@ -17,21 +17,23 @@
  *      `ProtoField` / `EndpointFields` / `EVENT_FIELDS` / `ENDPOINT_FIELDS`（由契约 `fields` 派生）。
  *
  * 用法：
- *   node protocol/bin/gen.mjs --write|--check
+ *   node protocol/bin/gen.mjs --write|--check|--selftest
  *     [--contract <json>] [--web-out <p>] [--kotlin-out <p>] [--fixtures-out <p>]
  *     [--android <dir>] [--web-lock <p>] [--android-lock <p>]
  *
  * 默认落点：契约 = 本包 `endpoints.json`；web 产物 = `<hub>/web/protocol.generated.js`；
  * 安卓产物 = `<同级>/pi-hub-android/...`（`--android` 可换目录）；`protocol.lock.json` 落在两客户端侧。
  *
- * 退出码：0=写出/同步 · 1=漂移（含产物/lock 缺文件）· 2=用法错误 · 77=安卓仓缺席（诚实 SKIP，不是 PASS）。
+ * 退出码：0=写出/同步/自检通过 · 1=漂移（含产物/lock 缺文件）或自检失败 · 2=用法错误/契约 shared 非法 · 77=安卓仓缺席（诚实 SKIP，不是 PASS）。
  * 不联网、不 spawn 服务。
  */
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { schemaEntries } from "./schema.mjs";
+import { schemaEntries, validateSharedConstants } from "./schema.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 /** 契约包根（`protocol/`，npm 安装后是 `node_modules/pi-hub-protocol/`）。 */
@@ -60,9 +62,10 @@ const opt = (name, dflt) => {
   return i >= 0 && argv[i + 1] ? argv[i + 1] : dflt;
 };
 
+const SELFTEST = flag("--selftest");
 const MODE = flag("--write") ? "write" : flag("--check") ? "check" : null;
-if (!MODE) {
-  console.error("用法：node protocol/bin/gen.mjs --write|--check [--contract <json>] [--web-out <p>] [--kotlin-out <p>] [--fixtures-out <p>] [--android <dir>] [--web-lock <p>] [--android-lock <p>]");
+if (!MODE && !SELFTEST) {
+  console.error("用法：node protocol/bin/gen.mjs --write|--check|--selftest [--contract <json>] [--web-out <p>] [--kotlin-out <p>] [--fixtures-out <p>] [--android <dir>] [--web-lock <p>] [--android-lock <p>]");
   process.exit(2);
 }
 
@@ -83,6 +86,75 @@ const WEB_LOCK_OUT = opt("--web-lock", null)
     : null;
 const ANDROID_LOCK_OUT = path.resolve(opt("--android-lock", path.join(ANDROID, "protocol.lock.json")));
 const FIXTURES_DIR = path.join(PKG, "fixtures");
+
+/**
+ * 生成器正/阴控（`--selftest`）：在临时目录生成一套产物，然后
+ * ① 篡改契约 `shared.image.maxEdge` ⇒ `--check` 必红（共享常量漂移被抓住）；
+ * ② 篡改生成物 web `SHARED.image.maxEdge` ⇒ `--check` 必红（手改产物被抓住）；
+ * ③ 删除契约 `shared.attachments.maxBytes` ⇒ rc=2（值域/必填校验不是摆设）。
+ */
+function runSelftest() {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "pi-hub-gen-selftest-"));
+  let bad = 0;
+  const check = (name, ok, detail = "") => {
+    if (!ok) bad++;
+    console.log(`${ok ? "PASS" : "FAIL"} gen selftest:${name}${ok || !detail ? "" : ` —— ${detail}`}`);
+  };
+  try {
+    const webDir = path.join(tmp, "web");
+    const androidDir = path.join(tmp, "android");
+    fs.mkdirSync(androidDir, { recursive: true });
+    const contractFile = path.join(tmp, "endpoints.json");
+    const baseContractText = fs.readFileSync(path.join(PKG, "endpoints.json"), "utf8");
+    fs.writeFileSync(contractFile, baseContractText);
+    const args = [
+      "--contract", contractFile,
+      "--web-out", path.join(webDir, "protocol.generated.js"),
+      "--web-lock", path.join(webDir, "protocol.lock.json"),
+      "--android", androidDir,
+    ];
+    const run = (...mode) => spawnSync(process.execPath, [fileURLToPath(import.meta.url), ...mode, ...args], { encoding: "utf8" });
+    const outOf = (r) => `${r.stdout ?? ""}${r.stderr ?? ""}`;
+    const tailOf = (r) => outOf(r).trim().split("\n").slice(-2).join(" | ");
+    const baseContract = JSON.parse(baseContractText);
+    const writeContract = (doc) => fs.writeFileSync(contractFile, JSON.stringify(doc, null, 2) + "\n");
+
+    const wrote = run("--write");
+    check("好样本 --write rc=0", wrote.status === 0, `rc=${wrote.status} ${tailOf(wrote)}`);
+    const synced = run("--check");
+    check("好样本 --check rc=0", synced.status === 0, `rc=${synced.status} ${tailOf(synced)}`);
+
+    const mutated = structuredClone(baseContract);
+    mutated.shared.image.maxEdge = 1567;
+    writeContract(mutated);
+    const contractDrift = run("--check");
+    check("篡改共享常量 shared.image.maxEdge ⇒ --check 必红 (rc=1)", contractDrift.status === 1 && outOf(contractDrift).includes("DRIFT"), `rc=${contractDrift.status}`);
+
+    fs.writeFileSync(contractFile, baseContractText);
+    const restored = run("--check");
+    check("还原契约后 --check rc=0", restored.status === 0, `rc=${restored.status} ${tailOf(restored)}`);
+
+    const webGen = path.join(webDir, "protocol.generated.js");
+    const originalWeb = fs.readFileSync(webGen, "utf8");
+    const tamperedWeb = originalWeb.replace("maxEdge: 1568", "maxEdge: 1567");
+    fs.writeFileSync(webGen, tamperedWeb);
+    const webDrift = run("--check");
+    check("篡改生成物 web SHARED.image.maxEdge ⇒ --check 必红 (rc=1)", tamperedWeb !== originalWeb && webDrift.status === 1 && outOf(webDrift).includes("DRIFT"), `rc=${webDrift.status}`);
+    fs.writeFileSync(webGen, originalWeb);
+
+    const missing = structuredClone(baseContract);
+    delete missing.shared.attachments.maxBytes;
+    writeContract(missing);
+    const missingRun = run("--check");
+    check("缺共享常量 shared.attachments.maxBytes ⇒ rc=2", missingRun.status === 2, `rc=${missingRun.status}`);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  console.log(`gen selftest：${bad === 0 ? "OK" : `FAIL（${bad} 条）`}`);
+  return bad === 0;
+}
+
+if (SELFTEST) process.exit(runSelftest() ? 0 : 1);
 
 // ---------- 读契约 ----------
 let contractText;
@@ -125,6 +197,12 @@ for (const [name, value] of [
     process.exit(2);
   }
 }
+const sharedProblems = validateSharedConstants(contract);
+if (sharedProblems.length) {
+  console.error(`[gen-protocol] FAIL 契约 shared 节不合法：${sharedProblems.join("；")}`);
+  process.exit(2);
+}
+const shared = contract.shared;
 
 // ---------- 生成：web 常量（纯 ESM） ----------
 /** JS/Kotlin 字符串字面量共用：JSON 的双引号转义对两边都合法（产物里的名字全是 ASCII）。 */
@@ -197,6 +275,31 @@ function webSource() {
   lines.push("  }),");
   lines.push("});");
   lines.push("");
+  lines.push("/** 跨端共享业务常量（图片压缩 / 附件配额 / 搜索补拉 / 工作区档位；两端都从生成物取，不许硬写数字）。 */");
+  lines.push("export const SHARED = Object.freeze({");
+  lines.push("  image: Object.freeze({");
+  lines.push(`    maxEdge: ${shared.image.maxEdge},`);
+  lines.push(`    quality: ${shared.image.quality},`);
+  lines.push("  }),");
+  lines.push("  attachments: Object.freeze({");
+  lines.push(`    max: ${shared.attachments.max},`);
+  lines.push(`    maxImages: ${shared.attachments.maxImages},`);
+  lines.push(`    maxBytes: ${shared.attachments.maxBytes},`);
+  lines.push("  }),");
+  lines.push("  search: Object.freeze({");
+  lines.push("    backfill: Object.freeze({");
+  lines.push(`      maxPages: ${shared.search.backfill.maxPages},`);
+  lines.push(`      maxRows: ${shared.search.backfill.maxRows},`);
+  lines.push(`      zeroStreak: ${shared.search.backfill.zeroStreak},`);
+  lines.push(`      pageSize: ${shared.search.backfill.pageSize},`);
+  lines.push(`      debounceMs: ${shared.search.backfill.debounceMs},`);
+  lines.push("    }),");
+  lines.push("  }),");
+  lines.push("  workspace: Object.freeze({");
+  lines.push(`    tierDays: Object.freeze([${shared.workspace.tierDays.join(", ")}]),`);
+  lines.push("  }),");
+  lines.push("});");
+  lines.push("");
   lines.push("/** 契约 events[].type（含 `clients` 为空的内部事件，客户端按未知类型忽略即可）。 */");
   lines.push("export const EVENT_TYPES = Object.freeze([");
   for (const e of contract.events) lines.push(`  ${q(e.type)},`);
@@ -250,6 +353,23 @@ function kotlinSource() {
   lines.push(" */");
   lines.push("object ProtocolGenerated {");
   lines.push(`    const val VERSION = ${contract.protocolVersion}`);
+  lines.push("");
+  lines.push("    /** 跨端共享业务常量（图片压缩 / 附件配额 / 搜索补拉 / 工作区档位；别在别处手写这些数字）。 */");
+  lines.push("    object Shared {");
+  lines.push(`        const val IMAGE_MAX_EDGE: Int = ${shared.image.maxEdge}`);
+  lines.push(`        const val IMAGE_QUALITY: Int = ${shared.image.quality}`);
+  lines.push(`        const val ATTACHMENTS_MAX: Int = ${shared.attachments.max}`);
+  lines.push(`        const val ATTACHMENTS_MAX_IMAGES: Int = ${shared.attachments.maxImages}`);
+  lines.push(`        const val ATTACHMENTS_MAX_BYTES: Long = ${shared.attachments.maxBytes}L`);
+  lines.push(`        const val SEARCH_BACKFILL_MAX_PAGES: Int = ${shared.search.backfill.maxPages}`);
+  lines.push(`        const val SEARCH_BACKFILL_MAX_ROWS: Int = ${shared.search.backfill.maxRows}`);
+  lines.push(`        const val SEARCH_BACKFILL_ZERO_STREAK: Int = ${shared.search.backfill.zeroStreak}`);
+  lines.push(`        const val SEARCH_BACKFILL_PAGE_SIZE: Int = ${shared.search.backfill.pageSize}`);
+  lines.push(`        const val SEARCH_BACKFILL_DEBOUNCE_MS: Long = ${shared.search.backfill.debounceMs}L`);
+  lines.push(`        val WORKSPACE_TIER_DAYS: List<Int> = listOf(${shared.workspace.tierDays.join(", ")})`);
+  lines.push(`        const val WORKSPACE_TIER_WARM_DAYS: Int = ${shared.workspace.tierDays[0]}`);
+  lines.push(`        const val WORKSPACE_TIER_COLD_DAYS: Int = ${shared.workspace.tierDays[1]}`);
+  lines.push("    }");
   lines.push("");
   lines.push("    /** 字段 schema 节点（由契约 events[].fields / endpoints[].request|response.fields 派生）。 */");
   lines.push("    data class ProtoField(");
@@ -327,8 +447,11 @@ function readFixtures() {
     for (const name of fs.readdirSync(dir).sort()) {
       const abs = path.join(dir, name);
       const key = rel ? `${rel}/${name}` : name;
-      if (fs.statSync(abs).isDirectory()) walk(abs, key);
-      else if (name.endsWith(".json")) out.push({ path: key, file: abs });
+      if (fs.statSync(abs).isDirectory()) {
+        // fixtures/i18n 是 i18n 公共键目录（bin/check-i18n-common.mjs 校验），不是协议帧夹具。
+        if (!rel && name === "i18n") continue;
+        walk(abs, key);
+      } else if (name.endsWith(".json")) out.push({ path: key, file: abs });
     }
   };
   if (!fs.existsSync(FIXTURES_DIR)) {

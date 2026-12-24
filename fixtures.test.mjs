@@ -7,7 +7,8 @@
  * 这里把「一条事件/一个错误码一条真实形状样本」做成仓库内的共享夹具，覆盖与归属全部机检。
  *
  * 校验项（每条打印 PASS/FAIL，退出码 0=全绿 / 1=有红）：
- *   1) 目录下每个文件都是合法 JSON；`sse/` `errors/` `connection/` `endpoints/` 之外的文件一律 FAIL（多=FAIL）。
+ *   1) 目录下每个文件都是合法 JSON；`sse/` `errors/` `connection/` `endpoints/` `i18n/` 之外的文件一律 FAIL（多=FAIL）。
+ *      `i18n/` 是跨端 i18n 公共键目录（`common.zh-CN.json` / `common.en.json`，由 `bin/check-i18n-common.mjs` 校验两端）。
  *   2) 覆盖 100%：契约 `events[]` 里 `clients` 非空的每一条必须有 `sse/<type>.json`；
  *      `errors[]` 每一条必须有 `errors/<code>.json`；声明了 `request`/`response` 字段面的端点必须有
  *      `endpoints/<id>.json`（dispatch-r15 P-PROTO）；缺一条 FAIL，多一条 FAIL。
@@ -288,21 +289,39 @@ const sseDir = path.join(FIXTURES, "sse");
 const errDir = path.join(FIXTURES, "errors");
 const connDir = path.join(FIXTURES, "connection");
 const epDir = path.join(FIXTURES, "endpoints");
+const i18nDir = path.join(FIXTURES, "i18n");
 ok("夹具目录存在", fs.existsSync(FIXTURES), FIXTURES);
-ok("夹具目录含 sse/ errors/ connection/ endpoints/", [sseDir, errDir, connDir, epDir].every((d) => fs.existsSync(d)));
+ok("夹具目录含 sse/ errors/ connection/ endpoints/ i18n/", [sseDir, errDir, connDir, epDir, i18nDir].every((d) => fs.existsSync(d)));
 
-// ---------- 1) 多出来的文件（只许三档目录，档内只许 .json） ----------
+// ---------- 1) 多出来的文件（只许这些目录，档内只许 .json） ----------
 const stray = [];
 for (const name of listDir(FIXTURES) ?? []) {
-  if (!["sse", "errors", "connection", "endpoints"].includes(name)) stray.push(name);
+  if (!["sse", "errors", "connection", "endpoints", "i18n"].includes(name)) stray.push(name);
   else if (!fs.statSync(path.join(FIXTURES, name)).isDirectory()) stray.push(name);
 }
-for (const [label, dir] of [["sse", sseDir], ["errors", errDir], ["connection", connDir], ["endpoints", epDir]]) {
+for (const [label, dir] of [["sse", sseDir], ["errors", errDir], ["connection", connDir], ["endpoints", epDir], ["i18n", i18nDir]]) {
   for (const name of listDir(dir) ?? []) {
     if (!name.endsWith(".json")) stray.push(`${label}/${name}`);
   }
 }
-ok("夹具目录只有 sse/ errors/ connection/ endpoints/ 且全是 .json", stray.length === 0, stray.join(", "));
+ok("夹具目录只有 sse/ errors/ connection/ endpoints/ i18n/ 且全是 .json", stray.length === 0, stray.join(", "));
+
+// ---------- 1b) i18n 公共键目录（client-audit 02 R2 P2） ----------
+{
+  const zhRead = readJson(path.join(i18nDir, "common.zh-CN.json"));
+  const enRead = readJson(path.join(i18nDir, "common.en.json"));
+  const zh = zhRead.doc;
+  const en = enRead.doc;
+  const isTable = (v) => v !== null && typeof v === "object" && !Array.isArray(v) && Object.values(v).every((x) => typeof x === "string" && x.length > 0);
+  const zhKeys = zh && isTable(zh) ? Object.keys(zh).sort() : [];
+  const enKeys = en && isTable(en) ? Object.keys(en).sort() : [];
+  ok("i18n 公共键目录含合法 common.zh-CN.json / common.en.json 且键集双向一致", zhKeys.length > 0 && JSON.stringify(zhKeys) === JSON.stringify(enKeys), `zh=${zhKeys.length} en=${enKeys.length}`);
+  const placeholderMismatch = zhKeys.filter((k) => {
+    const ph = (s) => [...String(s).matchAll(/\{([A-Za-z0-9_]+)\}/g)].map((m) => m[1]).sort().join(",");
+    return ph(zh[k]) !== ph(en[k]);
+  });
+  ok("i18n 公共键两侧占位符集合一致", placeholderMismatch.length === 0, placeholderMismatch.slice(0, 5).join(", "));
+}
 
 // ---------- 2) 覆盖 100% ----------
 const eventFixtures = new Set((listDir(sseDir) ?? []).filter((n) => n.endsWith(".json")).map((n) => n.slice(0, -5)));

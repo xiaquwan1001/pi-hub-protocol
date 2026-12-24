@@ -78,6 +78,92 @@ export const REQUIRED_ENDPOINT_SCHEMA = Object.freeze([
 
 const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
+/**
+ * 顶层 `shared` 节：跨端共享业务常量（图片压缩 / 附件配额 / 搜索补拉 / 工作区档位）的结构与值域校验。
+ * 空数组 = 合法；值域固定在这里，`bin/gen.mjs` 生成前与 `fixtures.test.mjs`/`check-protocol.mjs` 共用。
+ */
+const SHARED_SECTION_KEYS = Object.freeze({
+  image: Object.freeze(["maxEdge", "quality"]),
+  attachments: Object.freeze(["max", "maxImages", "maxBytes"]),
+  search: Object.freeze(["backfill"]),
+  workspace: Object.freeze(["tierDays"]),
+});
+const SEARCH_BACKFILL_KEYS = Object.freeze(["maxPages", "maxRows", "zeroStreak", "pageSize", "debounceMs"]);
+
+export function validateSharedConstants(doc) {
+  const problems = [];
+  const shared = doc?.shared;
+  if (!isPlainObject(shared)) return ["契约缺顶层 shared 对象（跨端共享常量的单一真源）"];
+  const knownSections = new Set(Object.keys(SHARED_SECTION_KEYS));
+  for (const key of Object.keys(shared)) {
+    if (!knownSections.has(key)) problems.push(`契约 shared 有未知段 ${key}`);
+  }
+  const checkInt = (value, at, min, max) => {
+    if (!Number.isInteger(value) || value < min || (max !== undefined && value > max)) {
+      problems.push(`${at} 必须是 ${min}..${max ?? "∞"} 的整数：${JSON.stringify(value)}`);
+      return false;
+    }
+    return true;
+  };
+  const section = (name) => {
+    const obj = shared[name];
+    if (!isPlainObject(obj)) {
+      problems.push(`契约 shared.${name} 缺失或不是对象`);
+      return null;
+    }
+    for (const key of Object.keys(obj)) {
+      if (!SHARED_SECTION_KEYS[name].includes(key)) problems.push(`契约 shared.${name} 有未知键 ${key}`);
+    }
+    return obj;
+  };
+  const image = section("image");
+  if (image) {
+    checkInt(image.maxEdge, "契约 shared.image.maxEdge", 64, 8192);
+    checkInt(image.quality, "契约 shared.image.quality", 1, 100);
+  }
+  const attachments = section("attachments");
+  if (attachments) {
+    const okMax = checkInt(attachments.max, "契约 shared.attachments.max", 1, 100);
+    const okImages = checkInt(attachments.maxImages, "契约 shared.attachments.maxImages", 1, 100);
+    if (okMax && okImages && attachments.maxImages > attachments.max) {
+      problems.push("契约 shared.attachments.maxImages 不得大于 max");
+    }
+    checkInt(attachments.maxBytes, "契约 shared.attachments.maxBytes", 1);
+  }
+  const search = section("search");
+  if (search) {
+    const backfill = search.backfill;
+    if (!isPlainObject(backfill)) {
+      problems.push("契约 shared.search.backfill 缺失或不是对象");
+    } else {
+      for (const key of Object.keys(backfill)) {
+        if (!SEARCH_BACKFILL_KEYS.includes(key)) problems.push(`契约 shared.search.backfill 有未知键 ${key}`);
+      }
+      const okRows = checkInt(backfill.maxRows, "契约 shared.search.backfill.maxRows", 1);
+      const okPage = checkInt(backfill.pageSize, "契约 shared.search.backfill.pageSize", 1);
+      if (okRows && okPage && backfill.pageSize > backfill.maxRows) {
+        problems.push("契约 shared.search.backfill.pageSize 不得大于 maxRows");
+      }
+      checkInt(backfill.maxPages, "契约 shared.search.backfill.maxPages", 1);
+      checkInt(backfill.zeroStreak, "契约 shared.search.backfill.zeroStreak", 1);
+      checkInt(backfill.debounceMs, "契约 shared.search.backfill.debounceMs", 0);
+    }
+  }
+  const workspace = section("workspace");
+  if (workspace) {
+    const days = workspace.tierDays;
+    const okDays =
+      Array.isArray(days) &&
+      days.length === 2 &&
+      days.every((d) => Number.isInteger(d) && d >= 1) &&
+      days[0] < days[1];
+    if (!okDays) {
+      problems.push(`契约 shared.workspace.tierDays 必须是两个递增正整数（如 [7,30]），实际 ${JSON.stringify(days)}`);
+    }
+  }
+  return problems;
+}
+
 /** 字段项归一化：缺省 `required=true` / `nullable=false`；键序固定 name → type → required → nullable → items → fields。 */
 export function normalizeField(field) {
   const out = {
@@ -212,6 +298,7 @@ function validateFieldList(fields, where, problems) {
 export function validateContractSchema(doc) {
   const problems = [];
   if (!isPlainObject(doc)) return ["契约顶层不是对象"];
+  problems.push(...validateSharedConstants(doc));
   for (const ev of Array.isArray(doc.events) ? doc.events : []) {
     if (!isPlainObject(ev)) continue;
     const type = ev.type ?? "?";

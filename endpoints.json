@@ -1,6 +1,32 @@
 {
   "protocolVersion": 1,
   "generatedFrom": "pi-hub/src + docs/PROTOCOL.md（protocol-r2 起，事件与错误码由 scripts/check-protocol.mjs 四向对照）",
+  "shared": {
+    "image": {
+      "maxEdge": 1568,
+      "quality": 82
+    },
+    "attachments": {
+      "max": 5,
+      "maxImages": 4,
+      "maxBytes": 33554432
+    },
+    "search": {
+      "backfill": {
+        "maxPages": 5,
+        "maxRows": 400,
+        "zeroStreak": 2,
+        "pageSize": 100,
+        "debounceMs": 250
+      }
+    },
+    "workspace": {
+      "tierDays": [
+        7,
+        30
+      ]
+    }
+  },
   "connection": {
     "transport": "http+sse",
     "stream": {
