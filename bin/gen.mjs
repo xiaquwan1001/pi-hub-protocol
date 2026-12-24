@@ -450,6 +450,9 @@ function readFixtures() {
       if (fs.statSync(abs).isDirectory()) {
         // fixtures/i18n 是 i18n 公共键目录（bin/check-i18n-common.mjs 校验），不是协议帧夹具。
         if (!rel && name === "i18n") continue;
+        // fixtures/attach-relay 是 Unix socket relay 的独立线协议夹具，由 pi-hub-live-relay
+        // contract-check C37 跨仓消费（不是 endpoints.json 的 SSE/端点夹具，不入安卓快照）。
+        if (!rel && name === "attach-relay") continue;
         walk(abs, key);
       } else if (name.endsWith(".json")) out.push({ path: key, file: abs });
     }

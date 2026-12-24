@@ -283,6 +283,13 @@ if (SELFTEST) {
       }),
     );
     expectRed("ops-boot-list-put 样本 validation.ok 类型不符（boolean→string）", badBootPutNull, "endpoints/ops-boot-list-put.json response.validation.ok 类型不符");
+    const badRelayTurnEnd = run((dir) => {
+      const file = path.join(dir, "attach-relay/events.json");
+      const doc = JSON.parse(fs.readFileSync(file, "utf8"));
+      doc.frames.find((f) => f.event?.type === "turn_end").event.turnIndex = 1;
+      fs.writeFileSync(file, JSON.stringify(doc, null, 2) + "\n");
+    });
+    expectRed("attach-relay turn_end 带索引字段", badRelayTurnEnd, "attach-relay/events.json turn_end 不得带索引字段");
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
@@ -322,21 +329,22 @@ const errDir = path.join(FIXTURES, "errors");
 const connDir = path.join(FIXTURES, "connection");
 const epDir = path.join(FIXTURES, "endpoints");
 const i18nDir = path.join(FIXTURES, "i18n");
+const relayDir = path.join(FIXTURES, "attach-relay");
 ok("夹具目录存在", fs.existsSync(FIXTURES), FIXTURES);
-ok("夹具目录含 sse/ errors/ connection/ endpoints/ i18n/", [sseDir, errDir, connDir, epDir, i18nDir].every((d) => fs.existsSync(d)));
+ok("夹具目录含 sse/ errors/ connection/ endpoints/ i18n/ attach-relay/", [sseDir, errDir, connDir, epDir, i18nDir, relayDir].every((d) => fs.existsSync(d)));
 
 // ---------- 1) 多出来的文件（只许这些目录，档内只许 .json） ----------
 const stray = [];
 for (const name of listDir(FIXTURES) ?? []) {
-  if (!["sse", "errors", "connection", "endpoints", "i18n"].includes(name)) stray.push(name);
+  if (!["sse", "errors", "connection", "endpoints", "i18n", "attach-relay"].includes(name)) stray.push(name);
   else if (!fs.statSync(path.join(FIXTURES, name)).isDirectory()) stray.push(name);
 }
-for (const [label, dir] of [["sse", sseDir], ["errors", errDir], ["connection", connDir], ["endpoints", epDir], ["i18n", i18nDir]]) {
+for (const [label, dir] of [["sse", sseDir], ["errors", errDir], ["connection", connDir], ["endpoints", epDir], ["i18n", i18nDir], ["attach-relay", relayDir]]) {
   for (const name of listDir(dir) ?? []) {
     if (!name.endsWith(".json")) stray.push(`${label}/${name}`);
   }
 }
-ok("夹具目录只有 sse/ errors/ connection/ endpoints/ i18n/ 且全是 .json", stray.length === 0, stray.join(", "));
+ok("夹具目录只有 sse/ errors/ connection/ endpoints/ i18n/ attach-relay/ 且全是 .json", stray.length === 0, stray.join(", "));
 
 // ---------- 1b) i18n 公共键目录（client-audit 02 R2 P2） ----------
 {
@@ -602,6 +610,122 @@ ok("连接样本含注释心跳帧（comment-ping）", connFrames.includes("comm
     "能力协商/幂等键/全局流游标样本齐备（health.capabilities / clientRequestId / clientMessageId / live.sessionsDigest）",
     problems.length === 0,
     problems.join("；"),
+  );
+}
+
+// ---------- 11) attach-relay 协议夹具（与 pi-hub-live-relay contract-check C37 同源对拍） ----------
+{
+  const problems = [];
+  const relayFiles = (listDir(relayDir) ?? []).filter((n) => n.endsWith(".json"));
+  const frames = [];
+  const extractFrames = (doc) => {
+    if (Array.isArray(doc)) return doc;
+    if (!doc || typeof doc !== "object") return [];
+    if (typeof doc.type === "string") return [doc];
+    const out = [];
+    const pushValue = (value) => {
+      if (Array.isArray(value)) {
+        for (const item of value) if (item && typeof item === "object") out.push(item);
+      } else if (value && typeof value === "object") out.push(value);
+    };
+    for (const key of ["hello", "ready", "error", "frames", "events", "samples", "turn_end"]) {
+      if (key in doc) pushValue(doc[key]);
+    }
+    if (out.length === 0 && doc.v !== undefined && doc.type !== undefined) out.push(doc);
+    return out;
+  };
+  const relayEventTypes = ["assistant_start", "thinking_delta", "text_delta", "thinking_end", "text_end", "tool_start", "tool_end", "turn_end"];
+  const relayErrorCodes = ["bad_version", "bad_token", "unknown_session", "relay_busy", "frame_too_large"];
+  const seenErrors = new Set();
+  const seenEvents = new Set();
+  let seenHello = 0;
+  let seenReady = 0;
+  for (const name of relayFiles) {
+    const { doc, err } = readJson(path.join(relayDir, name));
+    const at = `attach-relay/${name}`;
+    if (!doc) {
+      problems.push(`${at} 不是合法 JSON：${err ?? ""}`);
+      continue;
+    }
+    const extracted = extractFrames(doc);
+    if (extracted.length === 0) {
+      problems.push(`${at} 无法提取协议帧`);
+      continue;
+    }
+    for (const frame of extracted) {
+      frames.push(frame);
+      if (frame.v !== 1) problems.push(`${at} v 必须为 1`);
+      if (frame.type === "hello") {
+        seenHello++;
+        if (typeof frame.token !== "string" || !frame.token) problems.push(`${at} hello.token 缺`);
+        if (typeof frame.sessionId !== "string" || !frame.sessionId) problems.push(`${at} hello.sessionId 缺`);
+        if (!Number.isInteger(frame.pid) || frame.pid <= 0) problems.push(`${at} hello.pid 必须正整数`);
+        if (typeof frame.cwd !== "string") problems.push(`${at} hello.cwd 必须字符串`);
+        if (frame.relayVersion !== 1) problems.push(`${at} hello.relayVersion 必须 1`);
+      } else if (frame.type === "ready") {
+        seenReady++;
+        if (typeof frame.sessionId !== "string" || !frame.sessionId) problems.push(`${at} ready.sessionId 缺`);
+        if (!Number.isInteger(frame.epoch) || frame.epoch <= 0) problems.push(`${at} ready.epoch 必须正整数`);
+        if (frame.maxFrameBytes !== 65536) problems.push(`${at} ready.maxFrameBytes 必须 65536`);
+        if (frame.replayWindow !== 0) problems.push(`${at} ready.replayWindow 必须 0`);
+      } else if (frame.type === "error") {
+        if (!relayErrorCodes.includes(frame.code)) problems.push(`${at} error.code 不在冻结码域: ${JSON.stringify(frame.code)}`);
+        else seenErrors.add(frame.code);
+        if (typeof frame.message !== "string") problems.push(`${at} error.message 必须字符串`);
+        const codeFromName = name.replace(/^error-/, "").replace(/\.json$/, "");
+        if (name.startsWith("error-") && frame.code !== codeFromName) {
+          problems.push(`${at} 文件名 error 码与 frame.code 不一致（文件名=${codeFromName}）`);
+        }
+      } else if (frame.type === "event") {
+        const ev = frame.event;
+        if (typeof frame.sessionId !== "string" || !frame.sessionId) problems.push(`${at} event.sessionId 缺`);
+        if (!Number.isInteger(frame.relaySeq) || frame.relaySeq < 0) problems.push(`${at} event.relaySeq 必须非负整数`);
+        if (typeof frame.ts !== "string" || !Number.isFinite(Date.parse(frame.ts))) problems.push(`${at} event.ts 必须 ISO 时间`);
+        if (!ev || typeof ev !== "object") {
+          problems.push(`${at} event.event 缺`);
+          continue;
+        }
+        if (!relayEventTypes.includes(ev.type)) {
+          problems.push(`${at} event.type 不在冻结子集: ${JSON.stringify(ev.type)}`);
+          continue;
+        }
+        seenEvents.add(ev.type);
+        if (ev.type === "turn_end") {
+          for (const k of ["turnIndex", "messageIndex", "blockIndex", "index"]) {
+            if (k in ev) problems.push(`${at} turn_end 不得带索引字段 ${k}`);
+          }
+          if (ev.usage !== undefined && ev.usage !== null && (typeof ev.usage !== "object" || Array.isArray(ev.usage))) {
+            problems.push(`${at} turn_end.usage 必须是对象或 null`);
+          }
+          if (ev.durationMs !== undefined && (typeof ev.durationMs !== "number" || !Number.isFinite(ev.durationMs) || ev.durationMs < 0)) {
+            problems.push(`${at} turn_end.durationMs 必须是非负数`);
+          }
+        } else {
+          if (!Number.isInteger(ev.turnIndex) || ev.turnIndex < 0) problems.push(`${at} ${ev.type}.turnIndex 必须非负整数`);
+          if (!Number.isInteger(ev.messageIndex) || ev.messageIndex < 0) problems.push(`${at} ${ev.type}.messageIndex 必须非负整数`);
+          if (ev.type === "assistant_start") {
+            if (ev.blockIndex !== null) problems.push(`${at} assistant_start.blockIndex 必须 null`);
+            if ("index" in ev) problems.push(`${at} assistant_start 不得带 index`);
+          } else {
+            if (!Number.isInteger(ev.blockIndex) || ev.blockIndex < 0) problems.push(`${at} ${ev.type}.blockIndex 必须非负整数`);
+            if (ev.type !== "tool_start" && ev.type !== "tool_end") {
+              if (ev.index !== ev.blockIndex) problems.push(`${at} ${ev.type}.index 必须等于 blockIndex`);
+            }
+          }
+        }
+      } else if (frame.type !== "ping" && frame.type !== "ack") {
+        problems.push(`${at} 未知帧类型 ${JSON.stringify(frame.type)}`);
+      }
+    }
+  }
+  if (seenHello < 1) problems.push("attach-relay 缺 hello 帧");
+  if (seenReady < 1) problems.push("attach-relay 缺 ready 帧");
+  for (const code of relayErrorCodes) if (!seenErrors.has(code)) problems.push(`attach-relay 缺 error 码 ${code}`);
+  for (const type of relayEventTypes) if (!seenEvents.has(type)) problems.push(`attach-relay 缺事件类型 ${type}`);
+  ok(
+    `attach-relay 夹具自检（${relayFiles.length} 文件 / ${frames.length} 帧：hello/ready/${seenErrors.size} 错误码/${seenEvents.size} 事件）`,
+    problems.length === 0,
+    problems.slice(0, 10).join("；"),
   );
 }
 
