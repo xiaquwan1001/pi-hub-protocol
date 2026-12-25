@@ -14,8 +14,12 @@ pi-hub 的**契约包**（npm `pi-hub-protocol`，独立仓 [pi-hub-protocol](ht
 
 ## 安装与消费（Node）
 
+本包是**基础设施/契约库**，通常不需要用户单独安装：`pi-hub-server` 的 `package.json#dependencies` 已声明本包
+（版本以服务端 `package.json` 为准），`npm i -g pi-hub-server@latest` 会把本包一并装上。
+只有单独消费契约库/夹具/生成器（例如在本仓或 CI 里核对生成物）时才需显式安装：
+
 ```bash
-npm install pi-hub-protocol
+npm install pi-hub-protocol@latest
 ```
 
 ```js
@@ -32,7 +36,7 @@ endpointsByClient("android");                      // android 面声明会调的
 const { ok, fail } = validate();                   // 契约自检，不抛
 ```
 
-- `pi-hub-server` 已把本包声明为 npm 依赖（`^1.16.0`，以服务端 `package.json` 为准），直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录。
+- `pi-hub-server` 直接 `import "pi-hub-protocol"`；不再有服务端仓内嵌的契约目录（依赖声明见服务端 `package.json`）。
 - 也要原始 JSON：`import contractJson from "pi-hub-protocol/contract.json" with { type: "json" }`。
 - 参数值会做 `encodeURIComponent`；占位符缺参 / 多余参数 / 未知 id 都是 `RangeError` 且消息带名字。
 - `contract` 深冻结；`ENDPOINTS_BY_ID` 是冻结 `Map`；契约文件缺失或非法 JSON 时加载即抛（消息带绝对路径）。

@@ -2,7 +2,7 @@
 
 ## v1.19.0 — 2026-12-24（审计批次 additive：扩展模式/能力协商/端点字段面/共享常量与公共 i18n 真源；protocolVersion 仍 1）
 
-> 计划与验收：套件根 `.pi/plans/audit-20261223/`、`.pi/plans/client-audit-20261224/`、`.pi/plans/rewind-fidelity-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.19.0。
+> 计划与验收：套件根 `plans/audit-20261223/`、`plans/client-audit-20261224/`、`plans/rewind-fidelity-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.19.0。
 
 - **`POST /v1/sessions` 只增可选 body 字段 `extensions: "all" | "none"`**（只影响新 spawn；非法值 `400 invalid_session`，不新增错误码）：
   - `"none"` = 不加载用户/自动发现扩展（`--no-extensions`），但**仍加载 hub 自带** `hub-tree` 与 `hub-sudo-gate`（`/tree <entryId>` 与 sudo 降级门保持可用；不加载 better-custom-provider/用户扩展）；
@@ -30,7 +30,7 @@
 
 ## v1.16.0 — 2026-12-22（原生 pi 模型/网关配置端点 + 错误码；protocolVersion 仍 1）
 
-> 计划与验收：套件根 `.pi/plans/client-pi-config-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **90 端点 / 40 事件 / 140 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.16.0。
+> 计划与验收：套件根 `plans/client-pi-config-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **90 端点 / 40 事件 / 140 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.16.0。
 
 - **2 个新端点**：`GET /v1/pi/model-config`（脱敏模型/网关摘要）、`PUT /v1/pi/model-config/gateway`（写回网关 URL/key；留空保持、clearKey 显式清、rev 乐观锁）；`endpoints.json` 契约声明。
 - **新错误码（+6）**：`pi_config_conflict`、`pi_config_corrupt`、`pi_config_invalid`、`pi_config_read_failed`、`pi_config_write_failed`、`pi_provider_not_found` + 六份 `fixtures/errors/*.json`。
@@ -38,7 +38,7 @@
 
 ## v1.15.0 — 2026-12-22（boot-GUI 窄端点 + 终止错误字段 + user_message entryId；protocolVersion 仍 1）
 
-> 计划与验收：套件根 `.pi/plans/user-todo-20261222/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **88 端点 / 40 事件 / 134 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.15.0。
+> 计划与验收：套件根 `plans/user-todo-20261222/`。全部 additive，`protocolVersion` 仍 **1**；契约计数 **88 端点 / 40 事件 / 134 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.15.0。
 
 - **boot-GUI 4 端点**：新增 `GET/PUT /v1/ops/boot-list`、`GET/PUT /v1/workspaces/boot-inbox`（operator/CSRF 与窄路径边界；validateOnly 临时试算）；`endpoints.json` 契约声明。
 - **新错误码（+5）**：`boot_read_failed`、`boot_validator_unavailable`、`boot_write_failed`、`invalid_boot_content`、`workspace_not_found` + 五份 `fixtures/errors/*.json`。
@@ -53,7 +53,7 @@
 
 ## v1.14.0 — 2026-12-21（附件跨端可见：`attachments` additive 字段，protocolVersion 仍 1）
 
-> 计划与验收：套件根 `.pi/plans/attachment-cross-client-visibility-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（84 端点 / 40 事件 / 129 错误码）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.14.0。
+> 计划与验收：套件根 `plans/attachment-cross-client-visibility-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（84 端点 / 40 事件 / 129 错误码）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.14.0。
 
 - **`session-history` 响应 `messages[]` 只增可选 `attachments`**：`[{type:"image"|"doc", name:string, path:string, mimeType?:string}]`；`path` 为 `UPLOAD_DIR` 下绝对路径（经既有 `/v1/files?path=` 取），正文 `text` 不变；夹具 `fixtures/endpoints/session-history.json` 同步 image+doc 样例。
 - **SSE `user_message` 只增可选 `attachments`**：同形数组（仅非空时携带）；夹具 `fixtures/sse/user_message.json` 同步 image 样例。
@@ -61,7 +61,7 @@
 
 ## v1.13.0 — 2026-12-19（sudo-bridge-r1 Lane2：sudo bridge 转发事件/端点 + 3 错误码，protocolVersion 仍 1）
 
-> 计划与验收：套件根 `.pi/plans/sudo-bridge-r1/`（Lane 2：协议 additive + 服务端转发/端点/传输门）。全部 additive，`protocolVersion` 仍 **1**；契约计数 **84 端点 / 40 事件 / 129 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.13.0。
+> 计划与验收：套件根 `plans/sudo-bridge-r1/`（Lane 2：协议 additive + 服务端转发/端点/传输门）。全部 additive，`protocolVersion` 仍 **1**；契约计数 **84 端点 / 40 事件 / 129 错误码**；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.13.0。
 
 - **新事件 `bridge_request`**（clients web+android）：字段 `type` / `reqId` / `kind`(`confirm`|`password`) / `command` / `reason` / `timeout`(integer|null) / `toolCallId`(string|null)；**绝不含 password/秘密**；进环形缓冲可回放（夹具 `fixtures/sse/bridge_request.json`）。
 - **新事件 `bridge_resolved`**（clients web+android）：字段 `type` / `reqId` / `outcome`（`confirmed`/`declined`/`password_provided`/`cancelled`/`timeout`/`peer_closed`/`error`）；用于多端 dismiss 与重连一致性（无秘密；夹具 `fixtures/sse/bridge_resolved.json`）。
@@ -81,7 +81,7 @@
 ## 未发版 — session-ops-panel-r1 Phase 1（状态投影 + 只读运维面板 + 权限边界按 Q1/Q6/Q7）
 
 > `protocolVersion` 仍 **1**（全部 additive）；契约计数 **83 端点 / 38 事件 / 126 错误码**。
-> 计划与验收：套件根 `.pi/plans/session-ops-panel-r1/`（Phase 1：状态投影收拢 + 只读运维面板 web + 权限边界最小落地）。
+> 计划与验收：套件根 `plans/session-ops-panel-r1/`（Phase 1：状态投影收拢 + 只读运维面板 web + 权限边界最小落地）。
 
 - **新端点 `GET /v1/admin/diagnostics`**（只读诊断：配置来源表 / 路径 / 日志尾 `?logBytes=8192` 上限 64KB / 上次 `POST /v1/doctor` 缓存 / systemd / autoStatus / unknownEvents；永不含主令牌、设备令牌或设备哈希）。默认 cookie → `403 admin_requires_token`；**Q6** 主机侧只读开关开启后 cookie GET 只读可读但 `redacted:true`（无 `logTail/paths/配置文件路径`），完整诊断恒限 operator。
 - **`GET /v1/admin/status` 只增字段**：`service`（版本/skew/pid/listen/mode/restartable/modeReason/systemd/systemdAt）、`counts:{live,working,parked,inactive,revivable}`（聚合范围 = liveSessions 的 live 行；live-only 聚合下 `revivable` 恒 0，全量聚合留 Phase 2）、`canOperate`；`liveSessions[]` 增权威 SessionView 字段 `presence/work/owner/externalOwnerAlive/handedOffTo/parked/revivable/revivableReason`（旧字段逐字段保留）；`clients` 增 `web`。Q6 只读放行时 `updateHint=null` / `canOperate=false`。
@@ -93,7 +93,7 @@
 ## 未发版 — dup-session-send-r1（`POST /v1/sessions` 只增 `clientRequestId` 幂等键）
 
 > `protocolVersion` 仍 **1**（additive）；端点 / 事件 / 错误码计数不变（82 端点 / 38 事件 / 125 错误码）。
-> 计划与验收：套件根 `.pi/plans/dup-session-send-r1/`（修复 2026-12-19 07:34 网页连按 Enter 并发建出两个同名会话）。
+> 计划与验收：套件根 `plans/dup-session-send-r1/`（修复 2026-12-19 07:34 网页连按 Enter 并发建出两个同名会话）。
 
 - **`POST /v1/sessions` 请求只增可选字段 `clientRequestId`**（字符串；新建会话幂等键）：仅不带 `id` 的新建路径生效，同鉴权主体 + 同 key 在 60 s 内重复/并发只创建一次并返回首次的同一 `{session, boot}`，不重复广播 `session_added`；失败不缓存（可重试）；不同 key / 不同 auth 各自创建；不带该字段保持旧行为（resume 带 `id` 语义不变）。
 - **生成物同步**：`gen --write` 同步 web/android 生成物与两份 `protocol.lock.json`（`packageVersion` 仍 1.12.0，待发版时 bump）。
@@ -101,7 +101,7 @@
 ## 未发版 — queue-reorder-r1（排队消息改序/切换 kind：事件扩字段 + 新端点 + 新错误码）
 
 > `protocolVersion` 仍 **1**（全部 additive）；契约计数 **82 端点 / 38 事件 / 125 错误码**。
-> 计划与验收：套件根 `.pi/plans/queue-reorder-r1/`（Stage 0 契约+纯函数，Stage 1 服务端；web/android 消费另派 Stage 2/3）。
+> 计划与验收：套件根 `plans/queue-reorder-r1/`（Stage 0 契约+纯函数，Stage 1 服务端；web/android 消费另派 Stage 2/3）。
 
 - **事件 `queue` 只增字段**：新增 `items:[{id,kind,index,text,source,sourceTag,locked}]` 与 `version`（`items[].index` 冻结为该 kind 内下标，不是 `items` 数组下标）；`steering`/`followUp` 逐字不变；夹具 `fixtures/sse/queue.json` 同步（含 system/sourceTag 样本）。两个新字段标 `required:false`（additive 语义：旧服务端 ≤1.12.0 的帧没有它们，客户端按缺省降级，不得因为缺字段拒帧）。
 - **新端点**：`POST /v1/sessions/:id/queue/move`（同 kind 改序 splice 语义；跨 kind 切属性省略 `to.index` 保持原相对位置钳制 `min(fromIndex,目标组长度)`；`expectedText`/`expectedVersion`/`opId`）与 `GET /v1/sessions/:id/queue`（只读影子快照 `{steering,followUp,items,version,known}`）。既有 `queue/clear|remove|update` 响应只增 `items`/`version`、请求只增可选 `id`/`expectedVersion`/`opId`。
@@ -118,7 +118,7 @@
 
 ## v1.11.0 — 2026-12-18（解耦收口：npm 元数据补全 + README 重写为独立包视角；契约零变更）
 
-> 计划：套件根 `.pi/plans/suite-decouple-ui-i18n-r1/`。**`protocolVersion` 仍 1**——本版不动
+> 计划：套件根 `plans/suite-decouple-ui-i18n-r1/`。**`protocolVersion` 仍 1**——本版不动
 > `endpoints.json` 与夹具（80 端点 / 38 事件 / 121 错误码），`contractSha256` 逐字节不变；无 breaking。
 
 - **npm 元数据补全**：`package.json` 补 `homepage` / `bugs` / `keywords` / `engines`（`node >=22.19`），
@@ -147,7 +147,7 @@
 
 ## v1.10.0 — 2026-12-18（automation-boundaries-r1：GET /v1/usage 薄用量读数端点 + invalid_since 错误码）
 
-> 计划与实现：套件根 `.pi/plans/automation-boundaries-r1/`（HUB-REPORT）。
+> 计划与实现：套件根 `plans/automation-boundaries-r1/`（HUB-REPORT）。
 > **`protocolVersion` 仍 1**——只增端点/错误码/夹具，不改既有语义（additive）。
 
 - **新增端点 `GET /v1/usage`**（只读用量读数，依赖 `since`；服务端实现 pi-hub 0.62.0）；
@@ -157,8 +157,8 @@
 
 ## v1.9.1 — 2026-12-18（dispatch-r17：运维卡端点摘要同步续接/自更新默认开）
 
-> 计划与复核：套件根 `.pi/plans/dispatch-r17/`（s-cont 实现，独立复核 REVIEW-server-web/a-cont）；
-> 本仓 lane 报告 `.pi/plans/dispatch-r17/LANE-release.md`。**`protocolVersion` 仍 1**——只改 3 条端点摘要文本，
+> 计划与复核：套件根 `plans/dispatch-r17/`（s-cont 实现，独立复核 REVIEW-server-web/a-cont）；
+> 本仓 lane 报告 `plans/dispatch-r17/LANE-release.md`。**`protocolVersion` 仍 1**——只改 3 条端点摘要文本，
 > 不改路径/字段/事件/错误码语义；契约 sha256 随摘要变更（`df6ff24855c4…`）。
 
 - **端点摘要（只改 `summary` 文案，3 条）**：
@@ -172,8 +172,8 @@
 
 ## v1.9.0 — 2026-12-18（dispatch-r15：端点字段 schema 二期 + 稳定错误码补齐）
 
-> 计划与复核：套件根 `.pi/plans/dispatch-r15/`（四子仓总门 50 PASS / 0 FAIL / rc=0；独立复核 PASS-WITH-NOTES）；
-> 本仓 lane 报告 `.pi/plans/dispatch-r15/LANE-P-PROTO.md`。**`protocolVersion` 仍 1**——只增字段/错误码/夹具，不改既有语义。
+> 计划与复核：套件根 `plans/dispatch-r15/`（四子仓总门 50 PASS / 0 FAIL / rc=0；独立复核 PASS-WITH-NOTES）；
+> 本仓 lane 报告 `plans/dispatch-r15/LANE-P-PROTO.md`。**`protocolVersion` 仍 1**——只增字段/错误码/夹具，不改既有语义。
 
 - **端点字段 schema 二期（17 条高频端点）**：`endpoints.json` 给 `health`、`settings-get`、`settings-set`、`models`、`commands`、
   `subagents`、`subagent-steer`、`session-detail`、`session-history`、`session-entries`、`session-prompt`、`session-abort`、
