@@ -1,6 +1,6 @@
 {
   "name": "pi-hub-protocol",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "type": "module",
   "description": "pi-hub 的端点 / SSE 事件 / 错误码 / 字段 schema 契约，零依赖 Node 消费入口与生成器",
   "license": "MIT",

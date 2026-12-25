@@ -1,5 +1,15 @@
 # 变更记录（pi-hub-protocol）
 
+## v1.20.0 — 2026-12-25（attach-relay control 平面夹具与 attach-relay/attach-rewind capabilities；protocolVersion 仍 1）
+
+> 计划与验收：套件根 `plans/attach-rewind-impl-r1/`、`plans/attach-live-stream-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.20.0。
+
+- **能力协商新增 2 项 capability**：`endpoints.json` 的 `GET /v1/health` `capabilities` 增 `attach-relay`（attach 只读会话的 relay control 平面）与 `attach-rewind`（relay 已连且插件声明 `ops:["rewind"]` 时允许 `/tree` 回退经 relay 转发）；两者均为能力清单新增（additive）。
+- **`session-detail` 只增可选 `relay: {connected:boolean, ops:string[]}`**：`endpoints.json` 在 `session-detail` 响应的 `session` 内与顶层各声明一份可选 `relay`（attach relay 连接状态与 ops 清单，供 web/android 门控 `/tree` 回退）；不新增错误码。
+- **attach-relay control 平面共享夹具（17 文件 / 29 帧）**：`fixtures/attach-relay/` 覆盖 `hello/ready(+ops)`、`control/control_result(ok/unchanged/truncated/5 错误码)`、`leaf_changed` 与事件子集；`fixtures.test.mjs` 自检与阴控同步扩展，供跨仓 C37 对拍。
+- **契约 diff 规则**：`bin/diff.mjs` 把能力清单（`health.capabilities`）新增视为 additive、删除才 breaking；`diff.test.mjs` 补正/阴控。
+- **文档路径迁移**：本轮将内部计划路径从 `.pi/plans/` 迁到可见的 `plans/`。
+
 ## v1.19.0 — 2026-12-24（审计批次 additive：扩展模式/能力协商/端点字段面/共享常量与公共 i18n 真源；protocolVersion 仍 1）
 
 > 计划与验收：套件根 `plans/audit-20261223/`、`plans/client-audit-20261224/`、`plans/rewind-fidelity-r1/`。全部 additive，`protocolVersion` 仍 **1**；契约计数不变（**93 端点 / 40 事件 / 148 错误码**）；生成物与两份 `protocol.lock.json` 同步 `packageVersion` 1.19.0。
