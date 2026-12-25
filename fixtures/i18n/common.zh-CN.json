@@ -24,7 +24,7 @@
   "drawer.emptyNoSessions": "还没有会话",
   "drawer.groupActiveHere": "当前会话所在分组",
   "drawer.groupAddCurrentDir": "添加当前目录",
-  "drawer.groupAll": "全部",
+  "drawer.groupAll": "未分组",
   "drawer.groupBadDir": "不是有效目录：{path}",
   "drawer.groupCreate": "新建分组",
   "drawer.groupCurrent": "当前",

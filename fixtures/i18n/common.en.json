@@ -24,7 +24,7 @@
   "drawer.emptyNoSessions": "No sessions yet",
   "drawer.groupActiveHere": "Active session's group",
   "drawer.groupAddCurrentDir": "Add current folder",
-  "drawer.groupAll": "All",
+  "drawer.groupAll": "Ungrouped",
   "drawer.groupBadDir": "Not a valid folder: {path}",
   "drawer.groupCreate": "New group",
   "drawer.groupCurrent": "Current",
